@@ -2,11 +2,11 @@
 
 > Smart greenhouse monitoring and control that **predicts overheating 2 hours before it happens**.
 
-**Group:** SW 1-24 · TOO "Apec PetroTechnical Higher College" (Atyrau)  
+**Group:** SW 1-24 · Team OnePlus · TOO "Apec PetroTechnical Higher College" (Atyrau)  
 **Team:** Artur Kurmashev · Maxim Li · Nurdaulet Zhumabay · Ilnur Garifov  
 **Repository:** https://github.com/ArtD1808/AgroGuard  
 **Figma Prototype:** https://www.figma.com/design/9NNmGFH6OFR9xb7BcEw9Jh/AgroGuard-%E2%80%94-Interactive-UI-Prototype--Maxim-n-Ilnur-?t=3QxbebN2A01O0MHn-0  
-**Current stage:** Week 2 - Design (Brand, Clickable Prototype, Architecture, API & DB Schema)
+**Current stage:** Week 3 - App Skeleton & Data (.NET MAUI Android + FastAPI + PostgreSQL 16)
 
 ---
 
@@ -82,10 +82,63 @@ its signature feature **Heat Guard** runs OLS linear regression `T(t) = a + b*t`
 
 ---
 
-## 📂 Repository Structure (Week 2)
+## 📂 Repository Structure (Week 3)
 
 ```text
 AgroGuard/
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   ├── models.py
+│   │   ├── schemas.py
+│   │   ├── routers/
+│   │   │   ├── health.py
+│   │   │   ├── greenhouses.py
+│   │   │   └── crop_profiles.py
+│   │   └── services/
+│   │       └── heat_guard.py
+│   ├── .env.example
+│   └── requirements.txt
+├── database/
+│   ├── schema.sql
+│   ├── seed.sql
+│   └── demo_queries.sql
+├── mobile/
+│   ├── AgroGuard.Mobile.csproj
+│   ├── MauiProgram.cs
+│   ├── App.xaml / App.xaml.cs
+│   ├── AppShell.xaml / AppShell.xaml.cs
+│   ├── Models/
+│   │   └── ApiDtos.cs
+│   ├── Services/
+│   │   ├── ApiClient.cs
+│   │   └── AppState.cs
+│   ├── Drawables/
+│   │   ├── HeatGuardChartDrawable.cs
+│   │   └── HistoryChartDrawable.cs
+│   ├── ViewModels/
+│   │   ├── BaseViewModel.cs
+│   │   ├── LoginViewModel.cs
+│   │   ├── DashboardViewModel.cs
+│   │   ├── OfflineViewModel.cs
+│   │   ├── DevicesViewModel.cs
+│   │   ├── HeatGuardViewModel.cs
+│   │   ├── AlertsViewModel.cs
+│   │   ├── HistoryViewModel.cs
+│   │   └── SettingsViewModel.cs
+│   ├── Views/
+│   │   ├── LoginPage.xaml
+│   │   ├── DashboardPage.xaml
+│   │   ├── OfflinePage.xaml
+│   │   ├── DevicesPage.xaml
+│   │   ├── HeatGuardPage.xaml
+│   │   ├── AlertsPage.xaml
+│   │   ├── HistoryPage.xaml
+│   │   └── SettingsPage.xaml
+│   ├── Platforms/Android/
+│   └── Resources/
 ├── docs/
 │   ├── PROJECT_CHARTER.md
 │   ├── AgroGuard_Week2_Design.pdf
@@ -117,7 +170,33 @@ AgroGuard/
 └── README.md
 ```
 
-> Working mobile and backend source code will be added starting in Week 3.
+---
+
+## 🚀 Quick Local Setup (Week 3)
+
+### 1. PostgreSQL Database
+```bash
+psql -U postgres -c "CREATE DATABASE agroguard ENCODING 'UTF8';"
+psql -U postgres -d agroguard -f database/schema.sql
+psql -U postgres -d agroguard -f database/seed.sql
+```
+
+### 2. FastAPI Backend (`0.0.0.0:8000`)
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+### 3. .NET MAUI Mobile App (Android)
+- Android Emulator connects to `http://10.0.2.2:8000` by default.
+- For a physical Android phone via USB, run `adb reverse tcp:8000 tcp:8000` and select `http://127.0.0.1:8000` on the Login screen.
+```bash
+dotnet build mobile/AgroGuard.Mobile.csproj -f net10.0-android
+```
 
 ---
 
@@ -126,7 +205,8 @@ AgroGuard/
 | Stage | Status | Tag |
 |---|---|---|
 | Week 1 - Idea and Team | ✅ Done | `v0.1-week1` |
-| Week 2 - Design & Architecture | ✅ Ready for Review | `v0.2-week2` (planned) |
+| Week 2 - Design & Architecture | ✅ Done | `v0.2-week2` |
+| Week 3 - App Skeleton & Data | ✅ Ready for Review | `v0.3-week3` |
 
 ---
 
