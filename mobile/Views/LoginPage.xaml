@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AgroGuard.Mobile.Views.LoginPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:AgroGuard.Mobile.ViewModels"
+    x:DataType="vm:LoginViewModel"
+    Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,36,20,28" Spacing="16">
+
+            <VerticalStackLayout Spacing="8" HorizontalOptions="Center" Margin="0,12,0,4">
+                <Border
+                    WidthRequest="68"
+                    HeightRequest="68"
+                    BackgroundColor="{StaticResource AgroGreen}"
+                    StrokeThickness="0"
+                    HorizontalOptions="Center">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="18" />
+                    </Border.StrokeShape>
+                    <Label
+                        Text="🌱"
+                        FontSize="32"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center" />
+                </Border>
+                <Label
+                    Text="AgroGuard"
+                    FontSize="28"
+                    FontAttributes="Bold"
+                    TextColor="{StaticResource AgroGreen}"
+                    HorizontalOptions="Center" />
+                <Label
+                    Text="Контроль теплиц и защита от перегрева за 2 часа до угрозы"
+                    FontSize="13"
+                    TextColor="{StaticResource MutedText}"
+                    HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+
+            <Border
+                BackgroundColor="{StaticResource CardWhite}"
+                Stroke="{StaticResource CardBorder}"
+                StrokeThickness="1.5"
+                Padding="18">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="16" />
+                </Border.StrokeShape>
+                <VerticalStackLayout Spacing="12">
+                    <Label
+                        Text="Вход в аккаунт фермера"
+                        FontSize="18"
+                        FontAttributes="Bold" />
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Логин фермера" FontSize="12" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                        <Border Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" BackgroundColor="{StaticResource WarmOffWhite}" Padding="10,2">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="12" />
+                            </Border.StrokeShape>
+                            <Entry Text="{Binding Username}" Placeholder="serik.abenov" ClearButtonVisibility="WhileEditing" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Пароль" FontSize="12" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                        <Border Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" BackgroundColor="{StaticResource WarmOffWhite}" Padding="10,2">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="12" />
+                            </Border.StrokeShape>
+                            <Entry Text="{Binding Password}" IsPassword="True" Placeholder="Пароль" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <Border
+                        IsVisible="{Binding HasError}"
+                        BackgroundColor="{StaticResource SoftRed}"
+                        Stroke="{StaticResource CriticalRed}"
+                        StrokeThickness="1.5"
+                        Padding="12">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="12" />
+                        </Border.StrokeShape>
+                        <Label
+                            Text="{Binding ErrorMessage}"
+                            TextColor="{StaticResource CriticalRed}"
+                            FontAttributes="Bold"
+                            FontSize="13" />
+                    </Border>
+
+                    <Button
+                        Text="Войти в AgroGuard"
+                        Style="{StaticResource PrimaryButton}"
+                        Command="{Binding LoginCommand}" />
+
+                    <Button
+                        Text="Проверить состояние ошибки входа (M1)"
+                        Style="{StaticResource OutlineButton}"
+                        Command="{Binding TriggerDemoErrorCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border
+                BackgroundColor="{StaticResource CardWhite}"
+                Stroke="{StaticResource CardBorder}"
+                StrokeThickness="1.5"
+                Padding="14">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="16" />
+                </Border.StrokeShape>
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Адрес FastAPI сервера (Data Layer)" FontSize="13" FontAttributes="Bold" />
+                    <Border Stroke="{StaticResource CardBorder}" StrokeThickness="1" BackgroundColor="{StaticResource WarmOffWhite}" Padding="10,2">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="10" />
+                        </Border.StrokeShape>
+                        <Entry Text="{Binding ApiBaseUrl}" Keyboard="Url" />
+                    </Border>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0" Text="Эмулятор 10.0.2.2" Style="{StaticResource OutlineButton}" Command="{Binding UseEmulatorUrlCommand}" FontSize="12" />
+                        <Button Grid.Column="1" Text="USB adb 127.0.0.1" Style="{StaticResource OutlineButton}" Command="{Binding UseUsbUrlCommand}" FontSize="12" />
+                    </Grid>
+                    <Label Text="{Binding ConnectionHint}" FontSize="11" TextColor="{StaticResource MutedText}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border
+                BackgroundColor="{StaticResource AgroGreenSoft}"
+                Stroke="{StaticResource CardBorder}"
+                StrokeThickness="1"
+                Padding="14">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="14" />
+                </Border.StrokeShape>
+                <VerticalStackLayout Spacing="3">
+                    <Label Text="Хозяйство: ИП Серик Абенов (Атырау)" FontAttributes="Bold" TextColor="{StaticResource AgroGreen}" FontSize="13" />
+                    <Label Text="3 поликарбонатные теплицы (~1 500 м2) · Томаты, Огурцы, Клубника" FontSize="12" TextColor="{StaticResource MutedText}" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

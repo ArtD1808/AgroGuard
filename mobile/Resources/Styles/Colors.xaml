@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<?xaml-comp compile="true" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <Color x:Key="AgroGreen">#1B5E20</Color>
+    <Color x:Key="AgroGreenDark">#144718</Color>
+    <Color x:Key="AgroGreenSoft">#E8F1E9</Color>
+    <Color x:Key="WarmOffWhite">#F6F8F5</Color>
+    <Color x:Key="CardWhite">#FFFFFF</Color>
+    <Color x:Key="CardBorder">#D5E0D6</Color>
+    <Color x:Key="CharcoalText">#1A1F1C</Color>
+    <Color x:Key="MutedText">#526056</Color>
+    <Color x:Key="WarningAmber">#E67E22</Color>
+    <Color x:Key="SoftAmber">#FDF2E6</Color>
+    <Color x:Key="CriticalRed">#D32F2F</Color>
+    <Color x:Key="SoftRed">#FDECEC</Color>
+
+    <Color x:Key="Primary">#1B5E20</Color>
+    <Color x:Key="Secondary">#E8F1E9</Color>
+    <Color x:Key="White">#FFFFFF</Color>
+    <Color x:Key="Black">#1A1F1C</Color>
+
+</ResourceDictionary>

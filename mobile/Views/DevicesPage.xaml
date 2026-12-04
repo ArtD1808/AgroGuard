@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AgroGuard.Mobile.Views.DevicesPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:AgroGuard.Mobile.ViewModels"
+    xmlns:models="clr-namespace:AgroGuard.Mobile.Models"
+    x:DataType="vm:DevicesViewModel"
+    Title="{Binding GreenhouseTitle}">
+
+    <RefreshView IsRefreshing="{Binding IsBusy}" Command="{Binding RefreshCommand}" RefreshColor="{StaticResource AgroGreen}">
+        <ScrollView>
+            <VerticalStackLayout Padding="14,12,14,24" Spacing="12">
+
+                <CollectionView ItemsSource="{Binding Greenhouses}" HeightRequest="46" SelectionMode="None">
+                    <CollectionView.ItemsLayout>
+                        <LinearItemsLayout Orientation="Horizontal" ItemSpacing="8" />
+                    </CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="models:GreenhouseSummaryDto">
+                            <Button
+                                Text="{Binding Name}"
+                                MinimumHeightRequest="44"
+                                Padding="16,8"
+                                CornerRadius="12"
+                                BackgroundColor="{StaticResource AgroGreen}"
+                                TextColor="{StaticResource White}"
+                                FontAttributes="Bold"
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DevicesViewModel}}, Path=SelectGreenhouseCommand}"
+                                CommandParameter="{Binding .}" />
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <Border BackgroundColor="{StaticResource AgroGreenSoft}" Stroke="{StaticResource AgroGreen}" StrokeThickness="1.5" Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="{Binding ModeBannerTitle}" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource AgroGreen}" />
+                        <Label Text="{Binding ModeBannerDescription}" FontSize="12" TextColor="{StaticResource CharcoalText}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border IsVisible="{Binding HasError}" BackgroundColor="{StaticResource SoftRed}" Stroke="{StaticResource CriticalRed}" StrokeThickness="1.5" Padding="12">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="14" />
+                    </Border.StrokeShape>
+                    <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource CriticalRed}" FontAttributes="Bold" />
+                </Border>
+
+                <Label Text="Исполнительные устройства (4 контура)" FontSize="15" FontAttributes="Bold" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Devices}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:DeviceDto">
+                            <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="16" />
+                                </Border.StrokeShape>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <VerticalStackLayout Grid.Column="0" Spacing="3" VerticalOptions="Center">
+                                        <Label Text="{Binding DisplayName}" FontSize="15" FontAttributes="Bold" />
+                                        <Label Text="{Binding SubtitleText}" FontSize="12" TextColor="{StaticResource MutedText}" />
+                                    </VerticalStackLayout>
+                                    <Border
+                                        Grid.Column="1"
+                                        MinimumWidthRequest="76"
+                                        MinimumHeightRequest="42"
+                                        BackgroundColor="{Binding BadgeBackground}"
+                                        Stroke="{StaticResource CardBorder}"
+                                        StrokeThickness="1"
+                                        Padding="14,8"
+                                        VerticalOptions="Center">
+                                        <Border.StrokeShape>
+                                            <RoundRectangle CornerRadius="21" />
+                                        </Border.StrokeShape>
+                                        <Label
+                                            Text="{Binding StateLabel}"
+                                            TextColor="{Binding BadgeTextColor}"
+                                            FontAttributes="Bold"
+                                            HorizontalOptions="Center"
+                                            VerticalOptions="Center" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label Text="Журнал последних команд (device_events)" FontSize="15" FontAttributes="Bold" Margin="0,6,0,0" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecentEvents}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:DeviceEventDto">
+                            <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1" Padding="12">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="12" />
+                                </Border.StrokeShape>
+                                <VerticalStackLayout Spacing="3">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label Grid.Column="0" Text="{Binding ActionSummary}" FontSize="13" FontAttributes="Bold" />
+                                        <Label Grid.Column="1" Text="{Binding SourceBadge}" FontSize="11" FontAttributes="Bold" TextColor="{StaticResource AgroGreen}" />
+                                    </Grid>
+                                    <Label Text="{Binding Note}" FontSize="12" TextColor="{StaticResource MutedText}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

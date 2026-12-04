@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AgroGuard.Mobile.Views.DashboardPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:AgroGuard.Mobile.ViewModels"
+    xmlns:models="clr-namespace:AgroGuard.Mobile.Models"
+    x:DataType="vm:DashboardViewModel"
+    Title="AgroGuard · Серик Абенов">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Офлайн M8" Command="{Binding OpenOfflineScreenCommand}" />
+        <ToolbarItem Text="Настройки" Command="{Binding OpenSettingsCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <RefreshView IsRefreshing="{Binding IsBusy}" Command="{Binding RefreshCommand}" RefreshColor="{StaticResource AgroGreen}">
+        <ScrollView>
+            <VerticalStackLayout Padding="14,12,14,24" Spacing="12">
+
+                <CollectionView ItemsSource="{Binding Greenhouses}" HeightRequest="48" SelectionMode="None">
+                    <CollectionView.ItemsLayout>
+                        <LinearItemsLayout Orientation="Horizontal" ItemSpacing="8" />
+                    </CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="models:GreenhouseSummaryDto">
+                            <Button
+                                Text="{Binding Name}"
+                                MinimumHeightRequest="44"
+                                Padding="16,8"
+                                CornerRadius="12"
+                                BackgroundColor="{StaticResource AgroGreen}"
+                                TextColor="{StaticResource White}"
+                                FontAttributes="Bold"
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, Path=SelectGreenhouseCommand}"
+                                CommandParameter="{Binding .}" />
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Grid.Column="0" Text="{Binding GreenhouseHeader}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource MutedText}" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="{Binding UpdatedAtText}" FontSize="12" TextColor="{StaticResource MutedText}" VerticalOptions="Center" />
+                </Grid>
+
+                <Border
+                    BackgroundColor="{Binding StatusBannerColor}"
+                    StrokeThickness="0"
+                    Padding="16,14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <VerticalStackLayout Grid.Column="0" Spacing="3">
+                            <Label Text="{Binding StatusBannerTitle}" TextColor="{StaticResource White}" FontSize="17" FontAttributes="Bold" />
+                            <Label Text="{Binding StatusBannerSub}" TextColor="{StaticResource White}" FontSize="12" Opacity="0.92" />
+                        </VerticalStackLayout>
+                        <Border Grid.Column="1" BackgroundColor="#38FFFFFF" StrokeThickness="0" Padding="10,5" VerticalOptions="Center">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="12" />
+                            </Border.StrokeShape>
+                            <Label Text="{Binding StatusBadgeText}" TextColor="{StaticResource White}" FontSize="11" FontAttributes="Bold" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <Button
+                    Text="↻ Обновить данные из PostgreSQL"
+                    Style="{StaticResource OutlineButton}"
+                    Command="{Binding RefreshCommand}" />
+
+                <Border
+                    IsVisible="{Binding IsOffline}"
+                    BackgroundColor="{StaticResource SoftRed}"
+                    Stroke="{StaticResource CriticalRed}"
+                    StrokeThickness="1.5"
+                    Padding="12">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="14" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource CriticalRed}" FontAttributes="Bold" FontSize="13" />
+                        <Button Text="Открыть экран офлайн-режима (M8)" Style="{StaticResource DangerButton}" Command="{Binding OpenOfflineScreenCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*" RowSpacing="10" ColumnSpacing="10">
+                    <Border Grid.Row="0" Grid.Column="0" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="16" />
+                        </Border.StrokeShape>
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Темп. воздуха" FontSize="12" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                            <Label Text="{Binding AirTempValue}" FontSize="26" FontAttributes="Bold" TextColor="{Binding AirTempColor}" />
+                            <Label Text="{Binding AirTempNorm}" FontSize="11" TextColor="{StaticResource MutedText}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Grid.Row="0" Grid.Column="1" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="16" />
+                        </Border.StrokeShape>
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Влажн. воздуха" FontSize="12" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                            <Label Text="{Binding AirHumidityValue}" FontSize="26" FontAttributes="Bold" TextColor="{Binding AirHumidityColor}" />
+                            <Label Text="{Binding AirHumidityNorm}" FontSize="11" TextColor="{StaticResource MutedText}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Grid.Row="1" Grid.Column="0" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="16" />
+                        </Border.StrokeShape>
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Влажн. почвы" FontSize="12" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                            <Label Text="{Binding SoilMoistureValue}" FontSize="26" FontAttributes="Bold" TextColor="{Binding SoilMoistureColor}" />
+                            <Label Text="{Binding SoilMoistureNorm}" FontSize="11" TextColor="{StaticResource MutedText}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Grid.Row="1" Grid.Column="1" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="16" />
+                        </Border.StrokeShape>
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Освещенность" FontSize="12" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                            <Label Text="{Binding LightLuxValue}" FontSize="26" FontAttributes="Bold" TextColor="{Binding LightLuxColor}" />
+                            <Label Text="{Binding LightLuxNorm}" FontSize="11" TextColor="{StaticResource MutedText}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+
+                <Border
+                    BackgroundColor="{Binding HeatGuardBgColor}"
+                    Stroke="{Binding HeatGuardBorderColor}"
+                    StrokeThickness="1.5"
+                    Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Grid.Column="0" Text="Heat Guard · Прогноз на 2 часа" FontSize="15" FontAttributes="Bold" VerticalOptions="Center" />
+                            <Border Grid.Column="1" BackgroundColor="{Binding HeatGuardBadgeColor}" StrokeThickness="0" Padding="10,4">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="10" />
+                                </Border.StrokeShape>
+                                <Label Text="{Binding HeatGuardBadge}" TextColor="{StaticResource White}" FontSize="11" FontAttributes="Bold" />
+                            </Border>
+                        </Grid>
+                        <Label Text="{Binding HeatGuardSummary}" FontSize="13" />
+                        <Button
+                            Text="Открыть детали Heat Guard ->"
+                            Style="{StaticResource PrimaryButton}"
+                            Command="{Binding OpenHeatGuardCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border
+                    BackgroundColor="{StaticResource CardWhite}"
+                    Stroke="{StaticResource CardBorder}"
+                    StrokeThickness="1.5"
+                    Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Сводка по всем теплицам Серика" FontSize="13" FontAttributes="Bold" />
+                        <Label Text="{Binding AllGreenhousesSummary}" FontSize="12" TextColor="{StaticResource MutedText}" />
+                    </VerticalStackLayout>
+                </Border>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

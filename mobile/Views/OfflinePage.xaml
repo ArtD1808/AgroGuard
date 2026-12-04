@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AgroGuard.Mobile.Views.OfflinePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:AgroGuard.Mobile.ViewModels"
+    x:DataType="vm:OfflineViewModel"
+    Title="Офлайн-режим (M8)">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="14,14,14,24" Spacing="12">
+
+            <Border BackgroundColor="{StaticResource CriticalRed}" StrokeThickness="0" Padding="16,14">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="16" />
+                </Border.StrokeShape>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <VerticalStackLayout Grid.Column="0" Spacing="4">
+                        <Label Text="Нет связи с теплицей" TextColor="{StaticResource White}" FontSize="18" FontAttributes="Bold" />
+                        <Label Text="{Binding CachedTimeText}" TextColor="{StaticResource White}" FontSize="12" Opacity="0.92" />
+                    </VerticalStackLayout>
+                    <Border Grid.Column="1" BackgroundColor="#38FFFFFF" StrokeThickness="0" Padding="10,5" VerticalOptions="Center">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="10" />
+                        </Border.StrokeShape>
+                        <Label Text="OFFLINE" TextColor="{StaticResource White}" FontSize="11" FontAttributes="Bold" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*" RowSpacing="10" ColumnSpacing="10" Opacity="0.72">
+                <Border Grid.Row="0" Grid.Column="0" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Темп. воздуха · Кэш" FontSize="12" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                        <Label Text="{Binding CachedTemp}" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource MutedText}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Grid.Row="0" Grid.Column="1" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Влажн. воздуха · Кэш" FontSize="12" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                        <Label Text="{Binding CachedHumidity}" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource MutedText}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Grid.Row="1" Grid.Column="0" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Влажн. почвы · Кэш" FontSize="12" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                        <Label Text="{Binding CachedSoil}" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource MutedText}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Grid.Row="1" Grid.Column="1" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Освещенность · Кэш" FontSize="12" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                        <Label Text="{Binding CachedLux}" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource MutedText}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <Border BackgroundColor="{StaticResource SoftRed}" Stroke="{StaticResource CriticalRed}" StrokeThickness="1.5" Padding="16">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="16" />
+                </Border.StrokeShape>
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Управление временно заблокировано" TextColor="{StaticResource CriticalRed}" FontAttributes="Bold" FontSize="15" />
+                    <Label Text="Чтобы избежать слепых команд, кнопки устройств заблокированы до восстановления связи. Серверная автоматика M4 продолжает защищать урожай." FontSize="13" />
+                    <Button
+                        Text="🔒 Открыть вентиляцию (нет связи)"
+                        IsEnabled="False"
+                        MinimumHeightRequest="48"
+                        CornerRadius="12"
+                        BackgroundColor="#E0E4E1"
+                        TextColor="{StaticResource MutedText}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button
+                Text="↻ Повторить подключение"
+                Style="{StaticResource PrimaryButton}"
+                Command="{Binding RetryConnectionCommand}" />
+
+            <Button
+                Text="Вернуться на главную панель"
+                Style="{StaticResource OutlineButton}"
+                Command="{Binding BackToDashboardCommand}" />
+
+            <Label
+                Text="{Binding ReconnectStatus}"
+                FontSize="12"
+                TextColor="{StaticResource MutedText}"
+                HorizontalTextAlignment="Center" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
