@@ -3,8 +3,178 @@
     x:Class="AgroGuard.Mobile.Views.HistoryPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    Title="История">
-    <VerticalStackLayout Padding="20" Spacing="10" VerticalOptions="Center">
-        <Label Text="История" FontSize="18" FontAttributes="Bold" HorizontalOptions="Center" />
-    </VerticalStackLayout>
+    xmlns:vm="clr-namespace:AgroGuard.Mobile.ViewModels"
+    xmlns:models="clr-namespace:AgroGuard.Mobile.Models"
+    x:DataType="vm:HistoryViewModel"
+    Title="История и графики">
+
+    <RefreshView IsRefreshing="{Binding IsBusy}" Command="{Binding RefreshCommand}" RefreshColor="{StaticResource AgroGreen}">
+        <ScrollView>
+            <VerticalStackLayout Padding="14,12,14,24" Spacing="12">
+
+                <Border
+                    IsVisible="{Binding HasError}"
+                    BackgroundColor="{StaticResource SoftRed}"
+                    Stroke="{StaticResource CriticalRed}"
+                    StrokeThickness="1.5"
+                    Padding="12">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="14" />
+                    </Border.StrokeShape>
+                    <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource CriticalRed}" FontAttributes="Bold" FontSize="13" />
+                </Border>
+
+                <Border
+                    IsVisible="{Binding HasNoGreenhouses}"
+                    BackgroundColor="{StaticResource AgroGreenSoft}"
+                    Stroke="{StaticResource AgroGreen}"
+                    StrokeThickness="1.5"
+                    Padding="16">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <Label Text="У вашего аккаунта пока нет теплиц для отображения истории." TextColor="{StaticResource AgroGreen}" FontAttributes="Bold" FontSize="14" />
+                </Border>
+
+                <VerticalStackLayout IsVisible="{Binding HasGreenhouses}" Spacing="12">
+
+                    <CollectionView ItemsSource="{Binding Greenhouses}" HeightRequest="46" SelectionMode="None">
+                        <CollectionView.ItemsLayout>
+                            <LinearItemsLayout Orientation="Horizontal" ItemSpacing="8" />
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:HistoryGreenhousePill">
+                                <Button
+                                    Text="{Binding Name}"
+                                    MinimumHeightRequest="42"
+                                    Padding="16,8"
+                                    CornerRadius="12"
+                                    BorderWidth="1.5"
+                                    BorderColor="{Binding PillBorder}"
+                                    BackgroundColor="{Binding PillBg}"
+                                    TextColor="{Binding PillText}"
+                                    FontAttributes="Bold"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HistoryViewModel}}, Path=SelectGreenhouseCommand}"
+                                    CommandParameter="{Binding .}" />
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <Border BackgroundColor="#E5ECE6" StrokeThickness="0" Padding="4">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="14" />
+                        </Border.StrokeShape>
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                            <Button
+                                Grid.Column="0"
+                                Text="День"
+                                MinimumHeightRequest="42"
+                                CornerRadius="10"
+                                FontSize="13"
+                                FontAttributes="Bold"
+                                BackgroundColor="{Binding DayTabBg}"
+                                TextColor="{Binding DayTabText}"
+                                Command="{Binding SelectPeriodCommand}"
+                                CommandParameter="day" />
+                            <Button
+                                Grid.Column="1"
+                                Text="Неделя"
+                                MinimumHeightRequest="42"
+                                CornerRadius="10"
+                                FontSize="13"
+                                FontAttributes="Bold"
+                                BackgroundColor="{Binding WeekTabBg}"
+                                TextColor="{Binding WeekTabText}"
+                                Command="{Binding SelectPeriodCommand}"
+                                CommandParameter="week" />
+                            <Button
+                                Grid.Column="2"
+                                Text="Месяц"
+                                MinimumHeightRequest="42"
+                                CornerRadius="10"
+                                FontSize="13"
+                                FontAttributes="Bold"
+                                BackgroundColor="{Binding MonthTabBg}"
+                                TextColor="{Binding MonthTabText}"
+                                Command="{Binding SelectPeriodCommand}"
+                                CommandParameter="month" />
+                        </Grid>
+                    </Border>
+
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Grid.Column="0" Text="{Binding GreenhouseSubtitle}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource MutedText}" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{Binding PeriodMetaText}" FontSize="12" TextColor="{StaticResource MutedText}" VerticalOptions="Center" />
+                    </Grid>
+
+                    <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="12">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="16" />
+                        </Border.StrokeShape>
+                        <VerticalStackLayout Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Grid.Column="0" Text="Температура воздуха" FontSize="14" FontAttributes="Bold" />
+                                <Label Grid.Column="1" Text="{Binding TempPeakText}" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource WarningAmber}" />
+                            </Grid>
+                            <GraphicsView
+                                x:Name="TempChartView"
+                                Drawable="{Binding TempChartDrawable}"
+                                HeightRequest="175" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{Binding SoilCardBorderColor}" StrokeThickness="1.5" Padding="12">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="16" />
+                        </Border.StrokeShape>
+                        <VerticalStackLayout Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Grid.Column="0" Text="Влажность почвы (%)" FontSize="14" FontAttributes="Bold" />
+                                <Label Grid.Column="1" Text="{Binding SoilMinText}" FontSize="12" FontAttributes="Bold" TextColor="{Binding SoilMinTextColor}" />
+                            </Grid>
+                            <GraphicsView
+                                x:Name="SoilChartView"
+                                Drawable="{Binding SoilChartDrawable}"
+                                HeightRequest="180" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border
+                        IsVisible="{Binding HasDrySoilSummary}"
+                        BackgroundColor="{StaticResource SoftRed}"
+                        Stroke="{StaticResource CriticalRed}"
+                        StrokeThickness="1.5"
+                        Padding="14">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="14" />
+                        </Border.StrokeShape>
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Период нехватки воды (сухая почва)" FontSize="13.5" FontAttributes="Bold" TextColor="{StaticResource CriticalRed}" />
+                            <Label Text="{Binding DrySoilSummaryText}" FontSize="12.5" TextColor="{StaticResource CharcoalText}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding DryIntervals}" Spacing="4">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:DrySoilIntervalDto">
+                                        <Label Text="{Binding SummaryRu}" FontSize="12" TextColor="{StaticResource CriticalRed}" FontAttributes="Bold" />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border
+                        IsVisible="{Binding HasNoDrySoilSummary}"
+                        BackgroundColor="{StaticResource AgroGreenSoft}"
+                        Stroke="{StaticResource AgroGreen}"
+                        StrokeThickness="1.5"
+                        Padding="12">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="14" />
+                        </Border.StrokeShape>
+                        <Label Text="За выбранный период критических провалов влажности почвы не зафиксировано." FontSize="12.5" FontAttributes="Bold" TextColor="{StaticResource AgroGreen}" />
+                    </Border>
+
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
 </ContentPage>

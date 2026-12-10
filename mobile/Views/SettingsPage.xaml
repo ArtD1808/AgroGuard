@@ -3,8 +3,285 @@
     x:Class="AgroGuard.Mobile.Views.SettingsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    Title="Настройки">
-    <VerticalStackLayout Padding="20" Spacing="10" VerticalOptions="Center">
-        <Label Text="Настройки" FontSize="18" FontAttributes="Bold" HorizontalOptions="Center" />
-    </VerticalStackLayout>
+    xmlns:vm="clr-namespace:AgroGuard.Mobile.ViewModels"
+    x:DataType="vm:SettingsViewModel"
+    Title="Настройки и профили">
+
+    <RefreshView IsRefreshing="{Binding IsBusy}" Command="{Binding RefreshCommand}" RefreshColor="{StaticResource AgroGreen}">
+        <ScrollView>
+            <VerticalStackLayout Padding="14,12,14,24" Spacing="12">
+
+                <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                            <Label Text="{Binding FarmerDisplay}" FontSize="16" FontAttributes="Bold" />
+                            <Label Text="{Binding UsernameDisplay}" FontSize="12.5" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                        </VerticalStackLayout>
+                        <Button
+                            Grid.Column="1"
+                            Text="Выйти"
+                            MinimumHeightRequest="44"
+                            MinimumWidthRequest="96"
+                            CornerRadius="12"
+                            BackgroundColor="{StaticResource SoftRed}"
+                            BorderColor="{StaticResource CriticalRed}"
+                            BorderWidth="1.5"
+                            TextColor="{StaticResource CriticalRed}"
+                            FontAttributes="Bold"
+                            Command="{Binding LogoutCommand}" />
+                    </Grid>
+                </Border>
+
+                <Border
+                    IsVisible="{Binding HasError}"
+                    BackgroundColor="{StaticResource SoftRed}"
+                    Stroke="{StaticResource CriticalRed}"
+                    StrokeThickness="1.5"
+                    Padding="12">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="14" />
+                    </Border.StrokeShape>
+                    <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource CriticalRed}" FontAttributes="Bold" FontSize="13" />
+                </Border>
+
+                <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Профиль культуры (предпросмотр)" FontSize="15" FontAttributes="Bold" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding CropProfiles}" Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CropProfileOption">
+                                    <Border BackgroundColor="{Binding CardBg}" Stroke="{Binding CardBorder}" StrokeThickness="1.5" Padding="12">
+                                        <Border.StrokeShape>
+                                            <RoundRectangle CornerRadius="12" />
+                                        </Border.StrokeShape>
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=SelectCropProfileCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding DisplayName}" FontSize="14" FontAttributes="Bold" TextColor="{Binding TitleColor}" />
+                                            <Label Text="{Binding SummaryRange}" FontSize="12" TextColor="{StaticResource MutedText}" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Label Grid.Column="0" Text="Пороги и валидация" FontSize="15" FontAttributes="Bold" VerticalOptions="Center" />
+                            <Button
+                                Grid.Column="1"
+                                Text="Тест -50%"
+                                MinimumHeightRequest="38"
+                                Padding="12,6"
+                                CornerRadius="10"
+                                BackgroundColor="{StaticResource SoftRed}"
+                                BorderColor="{StaticResource CriticalRed}"
+                                BorderWidth="1.2"
+                                TextColor="{StaticResource CriticalRed}"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                Command="{Binding TestInvalidSoilCommand}" />
+                        </Grid>
+
+                        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*" RowSpacing="10" ColumnSpacing="10">
+                            <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="4">
+                                <Label Text="Темп. min (°C)" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource MutedText}" />
+                                <Border BackgroundColor="{StaticResource WarmOffWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1" Padding="10,2">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="10" />
+                                    </Border.StrokeShape>
+                                    <Entry Text="{Binding TempMinInput}" Keyboard="Numeric" />
+                                </Border>
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Grid.Row="0" Grid.Column="1" Spacing="4">
+                                <Label Text="Темп. max (°C)" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource MutedText}" />
+                                <Border BackgroundColor="{StaticResource WarmOffWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1" Padding="10,2">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="10" />
+                                    </Border.StrokeShape>
+                                    <Entry Text="{Binding TempMaxInput}" Keyboard="Numeric" />
+                                </Border>
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Grid.Row="1" Grid.Column="0" Spacing="4">
+                                <Label Text="Почва min (%)" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource MutedText}" />
+                                <Border BackgroundColor="{StaticResource WarmOffWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1" Padding="10,2">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="10" />
+                                    </Border.StrokeShape>
+                                    <Entry Text="{Binding SoilMinInput}" Keyboard="Numeric" />
+                                </Border>
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="4">
+                                <Label Text="Полив (мин)" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource MutedText}" />
+                                <Border BackgroundColor="{StaticResource WarmOffWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1" Padding="10,2">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="10" />
+                                    </Border.StrokeShape>
+                                    <Entry Text="{Binding WateringMinInput}" Keyboard="Numeric" />
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
+
+                        <Label Text="{Binding LightScheduleText, StringFormat='Расписание фитоламп: {0}'}" FontSize="12.5" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+
+                        <Border
+                            IsVisible="{Binding HasValidationError}"
+                            BackgroundColor="{StaticResource SoftRed}"
+                            Stroke="{StaticResource CriticalRed}"
+                            StrokeThickness="1.5"
+                            Padding="10">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="12" />
+                            </Border.StrokeShape>
+                            <Label Text="{Binding ValidationError}" TextColor="{StaticResource CriticalRed}" FontAttributes="Bold" FontSize="12.5" />
+                        </Border>
+
+                        <Border
+                            IsVisible="{Binding HasStatusMessage}"
+                            BackgroundColor="{StaticResource AgroGreenSoft}"
+                            Stroke="{StaticResource AgroGreen}"
+                            StrokeThickness="1.5"
+                            Padding="10">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="12" />
+                            </Border.StrokeShape>
+                            <Label Text="{Binding StatusMessage}" TextColor="{StaticResource AgroGreen}" FontAttributes="Bold" FontSize="12.5" />
+                        </Border>
+
+                        <Button Text="Проверить и сохранить пороги" Style="{StaticResource PrimaryButton}" Command="{Binding SaveThresholdsCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <VerticalStackLayout Grid.Column="0" Spacing="6">
+                            <Label Text="Единицы темп." FontSize="12" FontAttributes="Bold" TextColor="{StaticResource MutedText}" />
+                            <Border BackgroundColor="#E5ECE6" StrokeThickness="0" Padding="4">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="12" />
+                                </Border.StrokeShape>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                                    <Button
+                                        Grid.Column="0"
+                                        Text="°C"
+                                        MinimumHeightRequest="40"
+                                        CornerRadius="9"
+                                        FontAttributes="Bold"
+                                        BackgroundColor="{Binding UnitCBg}"
+                                        TextColor="{Binding UnitCText}"
+                                        Command="{Binding SetTempUnitCommand}"
+                                        CommandParameter="C" />
+                                    <Button
+                                        Grid.Column="1"
+                                        Text="°F"
+                                        MinimumHeightRequest="40"
+                                        CornerRadius="9"
+                                        FontAttributes="Bold"
+                                        BackgroundColor="{Binding UnitFBg}"
+                                        TextColor="{Binding UnitFText}"
+                                        Command="{Binding SetTempUnitCommand}"
+                                        CommandParameter="F" />
+                                </Grid>
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Grid.Column="1" Spacing="6">
+                            <Label Text="Язык (RU / KZ)" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource MutedText}" />
+                            <Border BackgroundColor="#E5ECE6" StrokeThickness="0" Padding="4">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="12" />
+                                </Border.StrokeShape>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                                    <Button
+                                        Grid.Column="0"
+                                        Text="RU"
+                                        MinimumHeightRequest="40"
+                                        CornerRadius="9"
+                                        FontAttributes="Bold"
+                                        BackgroundColor="{Binding LangRuBg}"
+                                        TextColor="{Binding LangRuText}"
+                                        Command="{Binding SetLanguageCommand}"
+                                        CommandParameter="ru" />
+                                    <Button
+                                        Grid.Column="1"
+                                        Text="KZ"
+                                        MinimumHeightRequest="40"
+                                        CornerRadius="9"
+                                        FontAttributes="Bold"
+                                        BackgroundColor="{Binding LangKzBg}"
+                                        TextColor="{Binding LangKzText}"
+                                        Command="{Binding SetLanguageCommand}"
+                                        CommandParameter="kz" />
+                                </Grid>
+                            </Border>
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Адрес AgroGuard API" FontSize="15" FontAttributes="Bold" />
+                        <Border BackgroundColor="{StaticResource WarmOffWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1" Padding="10,2">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="10" />
+                            </Border.StrokeShape>
+                            <Entry Text="{Binding ApiUrlInput}" Placeholder="http://10.0.2.2:8000" Keyboard="Url" />
+                        </Border>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button Grid.Column="0" Text="Сохранить URL" Style="{StaticResource OutlineButton}" Command="{Binding SaveApiUrlCommand}" />
+                            <Button Grid.Column="1" Text="Проверить связь" Style="{StaticResource PrimaryButton}" Command="{Binding TestHealthCommand}" />
+                        </Grid>
+                        <Border
+                            IsVisible="{Binding HasApiStatusMessage}"
+                            BackgroundColor="{Binding ApiStatusBg}"
+                            Stroke="{Binding ApiStatusBorder}"
+                            StrokeThickness="1.2"
+                            Padding="10">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="10" />
+                            </Border.StrokeShape>
+                            <Label Text="{Binding ApiStatusMessage}" TextColor="{Binding ApiStatusText}" FontAttributes="Bold" FontSize="12.5" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Button
+                    Text="Выйти из аккаунта"
+                    MinimumHeightRequest="48"
+                    CornerRadius="14"
+                    BackgroundColor="{StaticResource CardWhite}"
+                    BorderColor="{StaticResource CriticalRed}"
+                    BorderWidth="1.5"
+                    TextColor="{StaticResource CriticalRed}"
+                    FontAttributes="Bold"
+                    FontSize="15"
+                    Command="{Binding LogoutCommand}" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
 </ContentPage>
