@@ -6,13 +6,18 @@
     xmlns:vm="clr-namespace:AgroGuard.Mobile.ViewModels"
     xmlns:models="clr-namespace:AgroGuard.Mobile.Models"
     x:DataType="vm:DevicesViewModel"
+    BackgroundColor="{StaticResource WarmOffWhite}"
     Title="{Binding GreenhouseTitle}">
 
-    <RefreshView IsRefreshing="{Binding IsBusy}" Command="{Binding RefreshCommand}" RefreshColor="{StaticResource AgroGreen}">
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding RefreshCommand}" RefreshColor="{StaticResource AgroGreen}">
         <ScrollView>
             <VerticalStackLayout Padding="14,12,14,24" Spacing="12">
 
-                <CollectionView ItemsSource="{Binding Greenhouses}" HeightRequest="46" SelectionMode="None">
+                <CollectionView
+                    IsVisible="{Binding HasGreenhouses}"
+                    ItemsSource="{Binding Greenhouses}"
+                    HeightRequest="48"
+                    SelectionMode="None">
                     <CollectionView.ItemsLayout>
                         <LinearItemsLayout Orientation="Horizontal" ItemSpacing="8" />
                     </CollectionView.ItemsLayout>
@@ -23,8 +28,10 @@
                                 MinimumHeightRequest="44"
                                 Padding="16,8"
                                 CornerRadius="12"
-                                BackgroundColor="{StaticResource AgroGreen}"
-                                TextColor="{StaticResource White}"
+                                BackgroundColor="{Binding PillBg}"
+                                TextColor="{Binding PillText}"
+                                BorderColor="{Binding PillBorder}"
+                                BorderWidth="1.5"
                                 FontAttributes="Bold"
                                 Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DevicesViewModel}}, Path=SelectGreenhouseCommand}"
                                 CommandParameter="{Binding .}" />
@@ -32,7 +39,27 @@
                     </CollectionView.ItemTemplate>
                 </CollectionView>
 
-                <Border BackgroundColor="{StaticResource AgroGreenSoft}" Stroke="{StaticResource AgroGreen}" StrokeThickness="1.5" Padding="14">
+                <Border
+                    IsVisible="{Binding HasNoGreenhouses}"
+                    BackgroundColor="{StaticResource CardWhite}"
+                    Stroke="{StaticResource CardBorder}"
+                    StrokeThickness="1.5"
+                    Padding="18">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Нет доступных теплиц" FontSize="16" FontAttributes="Bold" />
+                        <Label Text="Для управления устройствами нужна хотя бы одна подключенная теплица." FontSize="13" TextColor="{StaticResource MutedText}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border
+                    IsVisible="{Binding HasGreenhouses}"
+                    BackgroundColor="{StaticResource AgroGreenSoft}"
+                    Stroke="{StaticResource AgroGreen}"
+                    StrokeThickness="1.5"
+                    Padding="14">
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="16" />
                     </Border.StrokeShape>
@@ -42,19 +69,51 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <Border IsVisible="{Binding HasError}" BackgroundColor="{StaticResource SoftRed}" Stroke="{StaticResource CriticalRed}" StrokeThickness="1.5" Padding="12">
+                <Border
+                    IsVisible="{Binding HasCommandFeedback}"
+                    BackgroundColor="{StaticResource AgroGreenSoft}"
+                    Stroke="{StaticResource AgroGreen}"
+                    StrokeThickness="1.5"
+                    Padding="12">
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="14" />
                     </Border.StrokeShape>
-                    <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource CriticalRed}" FontAttributes="Bold" />
+                    <Label
+                        Text="{Binding CommandFeedbackText}"
+                        TextColor="{StaticResource AgroGreen}"
+                        FontAttributes="Bold"
+                        FontSize="13" />
                 </Border>
 
-                <Label Text="Исполнительные устройства (4 контура)" FontSize="15" FontAttributes="Bold" />
+                <Border
+                    IsVisible="{Binding HasError}"
+                    BackgroundColor="{StaticResource SoftRed}"
+                    Stroke="{StaticResource CriticalRed}"
+                    StrokeThickness="1.5"
+                    Padding="12">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="14" />
+                    </Border.StrokeShape>
+                    <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource CriticalRed}" FontAttributes="Bold" FontSize="13" />
+                </Border>
 
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Devices}" Spacing="10">
+                <Label
+                    IsVisible="{Binding HasGreenhouses}"
+                    Text="Исполнительные устройства (4 контура)"
+                    FontSize="15"
+                    FontAttributes="Bold" />
+
+                <VerticalStackLayout
+                    IsVisible="{Binding HasGreenhouses}"
+                    BindableLayout.ItemsSource="{Binding Devices}"
+                    Spacing="10">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="models:DeviceDto">
-                            <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                            <Border
+                                BackgroundColor="{Binding CardBackground}"
+                                Stroke="{Binding CardBorder}"
+                                StrokeThickness="1.5"
+                                Padding="14">
                                 <Border.StrokeShape>
                                     <RoundRectangle CornerRadius="16" />
                                 </Border.StrokeShape>
@@ -63,34 +122,38 @@
                                         <Label Text="{Binding DisplayName}" FontSize="15" FontAttributes="Bold" />
                                         <Label Text="{Binding SubtitleText}" FontSize="12" TextColor="{StaticResource MutedText}" />
                                     </VerticalStackLayout>
-                                    <Border
+                                    <Button
                                         Grid.Column="1"
-                                        MinimumWidthRequest="76"
-                                        MinimumHeightRequest="42"
-                                        BackgroundColor="{Binding BadgeBackground}"
-                                        Stroke="{StaticResource CardBorder}"
-                                        StrokeThickness="1"
-                                        Padding="14,8"
-                                        VerticalOptions="Center">
-                                        <Border.StrokeShape>
-                                            <RoundRectangle CornerRadius="21" />
-                                        </Border.StrokeShape>
-                                        <Label
-                                            Text="{Binding StateLabel}"
-                                            TextColor="{Binding BadgeTextColor}"
-                                            FontAttributes="Bold"
-                                            HorizontalOptions="Center"
-                                            VerticalOptions="Center" />
-                                    </Border>
+                                        MinimumWidthRequest="88"
+                                        MinimumHeightRequest="48"
+                                        CornerRadius="24"
+                                        Padding="16,8"
+                                        Text="{Binding ButtonText}"
+                                        BackgroundColor="{Binding ButtonBackground}"
+                                        TextColor="{Binding ButtonTextColor}"
+                                        FontAttributes="Bold"
+                                        FontSize="14"
+                                        IsEnabled="{Binding CanToggle}"
+                                        VerticalOptions="Center"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DevicesViewModel}}, Path=ToggleDeviceCommand}"
+                                        CommandParameter="{Binding .}" />
                                 </Grid>
                             </Border>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
 
-                <Label Text="Журнал последних команд (device_events)" FontSize="15" FontAttributes="Bold" Margin="0,6,0,0" />
+                <Label
+                    IsVisible="{Binding HasGreenhouses}"
+                    Text="Журнал последних команд (device_events)"
+                    FontSize="15"
+                    FontAttributes="Bold"
+                    Margin="0,6,0,0" />
 
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecentEvents}" Spacing="8">
+                <VerticalStackLayout
+                    IsVisible="{Binding HasGreenhouses}"
+                    BindableLayout.ItemsSource="{Binding RecentEvents}"
+                    Spacing="8">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="models:DeviceEventDto">
                             <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1" Padding="12">

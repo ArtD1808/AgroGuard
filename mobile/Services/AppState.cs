@@ -4,10 +4,10 @@ namespace AgroGuard.Mobile.Services;
 
 public sealed class AppState
 {
-    public int SelectedGreenhouseId { get; set; } = 1;
-    public string SelectedGreenhouseName { get; set; } = "Теплица 1";
-    public string CurrentUsername { get; set; } = "serik.abenov";
-    public string FarmerFullName { get; set; } = "Серик Абенов";
+    public int SelectedGreenhouseId { get; set; }
+    public string SelectedGreenhouseName { get; set; } = string.Empty;
+    public string CurrentUsername { get; set; } = string.Empty;
+    public string FarmerFullName { get; set; } = string.Empty;
     public string TempUnit { get; set; } = "C";
     public string Language { get; set; } = "ru";
     public DashboardDto? LastCachedDashboard { get; set; }
@@ -20,5 +20,14 @@ public sealed class AppState
             return $"{f:0.0} °F";
         }
         return $"{celsius:0.0} °C";
+    }
+
+    public void ResetForLogout()
+    {
+        SelectedGreenhouseId = 0;
+        SelectedGreenhouseName = string.Empty;
+        CurrentUsername = string.Empty;
+        FarmerFullName = string.Empty;
+        LastCachedDashboard = null;
     }
 }

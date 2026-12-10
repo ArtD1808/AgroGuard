@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AgroGuard.Mobile.Models;
@@ -8,9 +9,11 @@ public sealed class ApiClient
 {
     public const string DefaultEmulatorBaseUrl = "http://10.0.2.2:8000";
     private const string BaseUrlPrefKey = "agroguard_api_base_url";
+    private const string JwtTokenStorageKey = "agroguard_jwt_token";
 
     private readonly HttpClient _httpClient;
     private readonly JsonSerializerOptions _jsonOptions;
+    private string? _inMemoryToken;
 
     public string BaseUrl { get; private set; }
 
@@ -39,49 +42,124 @@ public sealed class ApiClient
     }
 
     public Task<ApiResult<HealthDto>> CheckHealthAsync(CancellationToken ct = default)
-        => SendGetAsync<HealthDto>("/api/health", ct);
+        => SendAsync<HealthDto>(HttpMethod.Get, "/api/health", requiresAuth: false, ct: ct);
+
+    public async Task<ApiResult<LoginResponseDto>> LoginAsync(string username, string password, CancellationToken ct = default)
+    {
+        var body = new LoginRequestDto
+        {
+            Username = username,
+            Password = password
+        };
+
+        var result = await SendAsync<LoginResponseDto>(HttpMethod.Post, "/api/auth/login", body, requiresAuth: false, ct);
+        if (result.IsSuccess && result.Data is not null && !string.IsNullOrWhiteSpace(result.Data.AccessToken))
+        {
+            await SaveTokenAsync(result.Data.AccessToken);
+        }
+        return result;
+    }
+
+    public Task LogoutAsync() => ClearTokenAsync();
+
+    public async Task<bool> HasSavedTokenAsync()
+        => !string.IsNullOrWhiteSpace(await GetTokenAsync());
+
+    public Task<ApiResult<UserDto>> GetMeAsync(CancellationToken ct = default)
+        => SendAsync<UserDto>(HttpMethod.Get, "/api/auth/me", requiresAuth: true, ct: ct);
 
     public Task<ApiResult<List<GreenhouseSummaryDto>>> GetGreenhousesAsync(CancellationToken ct = default)
-        => SendGetAsync<List<GreenhouseSummaryDto>>("/api/greenhouses", ct);
+        => SendAsync<List<GreenhouseSummaryDto>>(HttpMethod.Get, "/api/greenhouses", requiresAuth: true, ct: ct);
 
     public Task<ApiResult<DashboardDto>> GetDashboardAsync(int greenhouseId, CancellationToken ct = default)
-        => SendGetAsync<DashboardDto>($"/api/greenhouses/{greenhouseId}/dashboard", ct);
+        => SendAsync<DashboardDto>(HttpMethod.Get, $"/api/greenhouses/{greenhouseId}/dashboard", requiresAuth: true, ct: ct);
 
     public Task<ApiResult<HeatGuardDetailDto>> GetHeatGuardAsync(int greenhouseId, CancellationToken ct = default)
-        => SendGetAsync<HeatGuardDetailDto>($"/api/greenhouses/{greenhouseId}/heat-guard", ct);
+        => SendAsync<HeatGuardDetailDto>(HttpMethod.Get, $"/api/greenhouses/{greenhouseId}/heat-guard", requiresAuth: true, ct: ct);
 
     public Task<ApiResult<GreenhouseDevicesDto>> GetDevicesAsync(int greenhouseId, CancellationToken ct = default)
-        => SendGetAsync<GreenhouseDevicesDto>($"/api/greenhouses/{greenhouseId}/devices", ct);
+        => SendAsync<GreenhouseDevicesDto>(HttpMethod.Get, $"/api/greenhouses/{greenhouseId}/devices", requiresAuth: true, ct: ct);
+
+    public Task<ApiResult<DeviceToggleResponseDto>> ToggleDeviceAsync(
+        int greenhouseId,
+        string deviceType,
+        bool isOn,
+        int? durationMinutes = null,
+        CancellationToken ct = default)
+    {
+        var body = new DeviceToggleRequestDto
+        {
+            IsOn = isOn,
+            DurationMinutes = durationMinutes
+        };
+        return SendAsync<DeviceToggleResponseDto>(
+            HttpMethod.Post,
+            $"/api/greenhouses/{greenhouseId}/devices/{deviceType}",
+            body,
+            requiresAuth: true,
+            ct);
+    }
 
     public Task<ApiResult<List<AlertDto>>> GetGreenhouseAlertsAsync(int greenhouseId, string status = "all", CancellationToken ct = default)
-        => SendGetAsync<List<AlertDto>>($"/api/greenhouses/{greenhouseId}/alerts?status={status}", ct);
+        => SendAsync<List<AlertDto>>(HttpMethod.Get, $"/api/greenhouses/{greenhouseId}/alerts?status={status}", requiresAuth: true, ct: ct);
 
     public Task<ApiResult<List<AlertDto>>> GetAllAlertsAsync(string status = "all", CancellationToken ct = default)
-        => SendGetAsync<List<AlertDto>>($"/api/alerts?status={status}", ct);
+        => SendAsync<List<AlertDto>>(HttpMethod.Get, $"/api/alerts?status={status}", requiresAuth: true, ct: ct);
 
     public Task<ApiResult<HistoryDto>> GetHistoryAsync(int greenhouseId, string period = "week", CancellationToken ct = default)
-        => SendGetAsync<HistoryDto>($"/api/greenhouses/{greenhouseId}/history?period={period}", ct);
+        => SendAsync<HistoryDto>(HttpMethod.Get, $"/api/greenhouses/{greenhouseId}/history?period={period}", requiresAuth: true, ct: ct);
 
     public Task<ApiResult<List<CropProfileDto>>> GetCropProfilesAsync(CancellationToken ct = default)
-        => SendGetAsync<List<CropProfileDto>>("/api/crop-profiles", ct);
+        => SendAsync<List<CropProfileDto>>(HttpMethod.Get, "/api/crop-profiles", requiresAuth: true, ct: ct);
 
-    private async Task<ApiResult<T>> SendGetAsync<T>(string relativePath, CancellationToken ct)
+    private async Task<ApiResult<T>> SendAsync<T>(
+        HttpMethod method,
+        string relativePath,
+        object? body = null,
+        bool requiresAuth = true,
+        CancellationToken ct = default)
     {
         try
         {
             var fullUri = new Uri($"{BaseUrl}{relativePath}");
-            using var request = new HttpRequestMessage(HttpMethod.Get, fullUri);
-            request.Headers.Add("X-Owner-Id", "1");
+            using var request = new HttpRequestMessage(method, fullUri);
+
+            if (requiresAuth)
+            {
+                var token = await GetTokenAsync();
+                if (string.IsNullOrWhiteSpace(token))
+                {
+                    return ApiResult<T>.Fail("Требуется авторизация", offline: false, unauthorized: true);
+                }
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            }
+
+            if (body is not null)
+            {
+                request.Content = JsonContent.Create(body, options: _jsonOptions);
+            }
 
             using var response = await _httpClient.SendAsync(request, ct);
             if (!response.IsSuccessStatusCode)
             {
                 var statusCode = (int)response.StatusCode;
+                var detail = await TryExtractDetailAsync(response, ct);
+
+                if (statusCode == 401)
+                {
+                    if (requiresAuth)
+                    {
+                        await ClearTokenAsync();
+                    }
+                    return ApiResult<T>.Fail(detail ?? "Требуется авторизация", offline: false, unauthorized: true);
+                }
+
                 if (statusCode >= 500)
                 {
-                    return ApiResult<T>.Fail("Сервер или база данных временно недоступны", offline: true);
+                    return ApiResult<T>.Fail(detail ?? "Сервер или база данных временно недоступны", offline: true);
                 }
-                return ApiResult<T>.Fail($"Ошибка ответа API ({statusCode})", offline: false);
+
+                return ApiResult<T>.Fail(detail ?? $"Ошибка ответа API ({statusCode})", offline: false);
             }
 
             var payload = await response.Content.ReadFromJsonAsync<T>(_jsonOptions, ct);
@@ -104,5 +182,73 @@ public sealed class ApiClient
         {
             return ApiResult<T>.Fail($"Ошибка соединения: {ex.Message}", offline: true);
         }
+    }
+
+    private static async Task<string?> TryExtractDetailAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        try
+        {
+            var raw = await response.Content.ReadAsStringAsync(ct);
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return null;
+            }
+            using var doc = JsonDocument.Parse(raw);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+                doc.RootElement.TryGetProperty("detail", out var detailProp) &&
+                detailProp.ValueKind == JsonValueKind.String)
+            {
+                var detail = detailProp.GetString();
+                if (!string.IsNullOrWhiteSpace(detail))
+                {
+                    return detail;
+                }
+            }
+        }
+        catch
+        {
+        }
+        return null;
+    }
+
+    private async Task SaveTokenAsync(string token)
+    {
+        _inMemoryToken = token;
+        try
+        {
+            await SecureStorage.Default.SetAsync(JwtTokenStorageKey, token);
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task<string?> GetTokenAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(_inMemoryToken))
+        {
+            return _inMemoryToken;
+        }
+        try
+        {
+            _inMemoryToken = await SecureStorage.Default.GetAsync(JwtTokenStorageKey);
+        }
+        catch
+        {
+        }
+        return _inMemoryToken;
+    }
+
+    private Task ClearTokenAsync()
+    {
+        _inMemoryToken = null;
+        try
+        {
+            SecureStorage.Default.Remove(JwtTokenStorageKey);
+        }
+        catch
+        {
+        }
+        return Task.CompletedTask;
     }
 }

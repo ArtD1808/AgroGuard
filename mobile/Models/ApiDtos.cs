@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 
 namespace AgroGuard.Mobile.Models;
@@ -9,6 +11,87 @@ public sealed class HealthDto
 
     [JsonPropertyName("database")]
     public string Database { get; set; } = string.Empty;
+}
+
+public sealed class LoginRequestDto
+{
+    [JsonPropertyName("username")]
+    public string Username { get; set; } = string.Empty;
+
+    [JsonPropertyName("password")]
+    public string Password { get; set; } = string.Empty;
+}
+
+public sealed class UserDto
+{
+    [JsonPropertyName("id")]
+    public int Id { get; set; }
+
+    [JsonPropertyName("username")]
+    public string Username { get; set; } = string.Empty;
+
+    [JsonPropertyName("full_name")]
+    public string FullName { get; set; } = string.Empty;
+
+    [JsonPropertyName("temp_unit")]
+    public string TempUnit { get; set; } = "C";
+
+    [JsonPropertyName("language")]
+    public string Language { get; set; } = "ru";
+}
+
+public sealed class LoginResponseDto
+{
+    [JsonPropertyName("access_token")]
+    public string AccessToken { get; set; } = string.Empty;
+
+    [JsonPropertyName("token_type")]
+    public string TokenType { get; set; } = "bearer";
+
+    [JsonPropertyName("user")]
+    public UserDto User { get; set; } = new();
+}
+
+public sealed class DeviceToggleRequestDto
+{
+    [JsonPropertyName("is_on")]
+    public bool IsOn { get; set; }
+
+    [JsonPropertyName("duration_minutes")]
+    public int? DurationMinutes { get; set; }
+}
+
+public sealed class DeviceToggleResponseDto
+{
+    [JsonPropertyName("device_id")]
+    public int DeviceId { get; set; }
+
+    [JsonPropertyName("greenhouse_id")]
+    public int GreenhouseId { get; set; }
+
+    [JsonPropertyName("device_type")]
+    public string DeviceType { get; set; } = string.Empty;
+
+    [JsonPropertyName("display_name")]
+    public string DisplayName { get; set; } = string.Empty;
+
+    [JsonPropertyName("is_on")]
+    public bool IsOn { get; set; }
+
+    [JsonPropertyName("auto_off_at")]
+    public DateTimeOffset? AutoOffAt { get; set; }
+
+    [JsonPropertyName("updated_at")]
+    public DateTimeOffset UpdatedAt { get; set; }
+
+    [JsonPropertyName("event_id")]
+    public long EventId { get; set; }
+
+    [JsonPropertyName("source")]
+    public string Source { get; set; } = "manual";
+
+    [JsonPropertyName("message_ru")]
+    public string MessageRu { get; set; } = string.Empty;
 }
 
 public sealed class CropProfileDto
@@ -56,8 +139,13 @@ public sealed class CropProfileDto
     public string SummaryRange => $"{OptTempMin:0}-{OptTempMax:0} °C · Почва {OptSoilMin:0}-{OptSoilMax:0}%";
 }
 
-public sealed class GreenhouseSummaryDto
+public sealed class GreenhouseSummaryDto : INotifyPropertyChanged
 {
+    private bool _isSelected;
+    private string _status = "ok";
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     [JsonPropertyName("id")]
     public int Id { get; set; }
 
@@ -80,7 +168,19 @@ public sealed class GreenhouseSummaryDto
     public string CropNameKz { get; set; } = string.Empty;
 
     [JsonPropertyName("status")]
-    public string Status { get; set; } = "ok";
+    public string Status
+    {
+        get => _status;
+        set
+        {
+            if (_status != value)
+            {
+                _status = value;
+                NotifyChanged();
+                NotifyChanged(nameof(StatusDotColor));
+            }
+        }
+    }
 
     [JsonPropertyName("air_temp_c")]
     public double AirTempC { get; set; }
@@ -90,6 +190,43 @@ public sealed class GreenhouseSummaryDto
 
     [JsonPropertyName("recorded_at")]
     public DateTimeOffset? RecordedAt { get; set; }
+
+    [JsonIgnore]
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected != value)
+            {
+                _isSelected = value;
+                NotifyChanged();
+                NotifyChanged(nameof(PillBg));
+                NotifyChanged(nameof(PillText));
+                NotifyChanged(nameof(PillBorder));
+                NotifyChanged(nameof(StatusDotColor));
+            }
+        }
+    }
+
+    [JsonIgnore]
+    public Color PillBg => IsSelected ? Color.FromArgb("#1B5E20") : Color.FromArgb("#FFFFFF");
+
+    [JsonIgnore]
+    public Color PillText => IsSelected ? Colors.White : Color.FromArgb("#526056");
+
+    [JsonIgnore]
+    public Color PillBorder => IsSelected ? Color.FromArgb("#1B5E20") : Color.FromArgb("#D5E0D6");
+
+    [JsonIgnore]
+    public Color StatusDotColor => Status == "critical"
+        ? Color.FromArgb("#D32F2F")
+        : Status == "warning"
+            ? Color.FromArgb("#E67E22")
+            : IsSelected ? Color.FromArgb("#A5D6A7") : Color.FromArgb("#2E7D32");
+
+    private void NotifyChanged([CallerMemberName] string name = "")
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
 public sealed class ReadingsDto
@@ -191,8 +328,15 @@ public sealed class DashboardDto
     public HeatGuardCompactDto HeatGuard { get; set; } = new();
 }
 
-public sealed class DeviceDto
+public sealed class DeviceDto : INotifyPropertyChanged
 {
+    private bool _isOn;
+    private DateTimeOffset? _autoOffAt;
+    private DateTimeOffset _updatedAt;
+    private bool _isToggling;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     [JsonPropertyName("id")]
     public int Id { get; set; }
 
@@ -206,13 +350,81 @@ public sealed class DeviceDto
     public string DisplayName { get; set; } = string.Empty;
 
     [JsonPropertyName("is_on")]
-    public bool IsOn { get; set; }
+    public bool IsOn
+    {
+        get => _isOn;
+        set
+        {
+            if (_isOn != value)
+            {
+                _isOn = value;
+                NotifyChanged();
+                NotifyChanged(nameof(StateLabel));
+                NotifyChanged(nameof(ButtonText));
+                NotifyChanged(nameof(BadgeBackground));
+                NotifyChanged(nameof(BadgeTextColor));
+                NotifyChanged(nameof(ButtonBackground));
+                NotifyChanged(nameof(ButtonTextColor));
+                NotifyChanged(nameof(CardBackground));
+                NotifyChanged(nameof(CardBorder));
+                NotifyChanged(nameof(SubtitleText));
+            }
+        }
+    }
 
     [JsonPropertyName("auto_off_at")]
-    public DateTimeOffset? AutoOffAt { get; set; }
+    public DateTimeOffset? AutoOffAt
+    {
+        get => _autoOffAt;
+        set
+        {
+            if (_autoOffAt != value)
+            {
+                _autoOffAt = value;
+                NotifyChanged();
+                NotifyChanged(nameof(SubtitleText));
+            }
+        }
+    }
 
     [JsonPropertyName("updated_at")]
-    public DateTimeOffset UpdatedAt { get; set; }
+    public DateTimeOffset UpdatedAt
+    {
+        get => _updatedAt;
+        set
+        {
+            if (_updatedAt != value)
+            {
+                _updatedAt = value;
+                NotifyChanged();
+                NotifyChanged(nameof(SubtitleText));
+            }
+        }
+    }
+
+    [JsonIgnore]
+    public bool IsToggling
+    {
+        get => _isToggling;
+        set
+        {
+            if (_isToggling != value)
+            {
+                _isToggling = value;
+                NotifyChanged();
+                NotifyChanged(nameof(ButtonText));
+                NotifyChanged(nameof(CanToggle));
+                NotifyChanged(nameof(ButtonBackground));
+                NotifyChanged(nameof(ButtonTextColor));
+            }
+        }
+    }
+
+    [JsonIgnore]
+    public bool CanToggle => !IsToggling;
+
+    [JsonIgnore]
+    public string ButtonText => IsToggling ? "..." : (IsOn ? "ON" : "OFF");
 
     [JsonIgnore]
     public string StateLabel => IsOn ? "ON" : "OFF";
@@ -224,9 +436,30 @@ public sealed class DeviceDto
     public Color BadgeTextColor => IsOn ? Colors.White : Color.FromArgb("#526056");
 
     [JsonIgnore]
+    public Color ButtonBackground => IsToggling
+        ? Color.FromArgb("#C8D4CA")
+        : IsOn ? Color.FromArgb("#1B5E20") : Color.FromArgb("#DDE4DE");
+
+    [JsonIgnore]
+    public Color ButtonTextColor => IsToggling
+        ? Color.FromArgb("#526056")
+        : IsOn ? Colors.White : Color.FromArgb("#1A1F1C");
+
+    [JsonIgnore]
+    public Color CardBackground => IsOn ? Color.FromArgb("#E8F1E9") : Color.FromArgb("#FFFFFF");
+
+    [JsonIgnore]
+    public Color CardBorder => IsOn ? Color.FromArgb("#1B5E20") : Color.FromArgb("#D5E0D6");
+
+    [JsonIgnore]
     public string SubtitleText => IsOn
-        ? $"Включено · обновлено {UpdatedAt.ToLocalTime():HH:mm}"
+        ? (AutoOffAt.HasValue
+            ? $"Включено · автовыкл. {AutoOffAt.Value.ToLocalTime():HH:mm}"
+            : $"Включено · обновлено {UpdatedAt.ToLocalTime():HH:mm}")
         : $"Выключено · обновлено {UpdatedAt.ToLocalTime():HH:mm}";
+
+    private void NotifyChanged([CallerMemberName] string name = "")
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
 public sealed class DeviceEventDto
@@ -502,6 +735,7 @@ public sealed class ApiResult<T>
 {
     public bool IsSuccess { get; init; }
     public bool IsOffline { get; init; }
+    public bool IsUnauthorized { get; init; }
     public T? Data { get; init; }
     public string ErrorMessage { get; init; } = string.Empty;
 
@@ -509,13 +743,15 @@ public sealed class ApiResult<T>
     {
         IsSuccess = true,
         IsOffline = false,
+        IsUnauthorized = false,
         Data = data
     };
 
-    public static ApiResult<T> Fail(string message, bool offline = false) => new()
+    public static ApiResult<T> Fail(string message, bool offline = false, bool unauthorized = false) => new()
     {
         IsSuccess = false,
         IsOffline = offline,
+        IsUnauthorized = unauthorized,
         ErrorMessage = message
     };
 }
