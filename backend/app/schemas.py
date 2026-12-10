@@ -1,5 +1,25 @@
 from datetime import datetime
-from pydantic import BaseModel
+from typing import Literal
+from pydantic import BaseModel, Field
+
+
+class LoginIn(BaseModel):
+    username: str
+    password: str
+
+
+class UserOut(BaseModel):
+    id: int
+    username: str
+    full_name: str
+    temp_unit: str
+    language: str
+
+
+class LoginOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
 
 
 class HealthOut(BaseModel):
@@ -185,3 +205,32 @@ class HeatGuardDetailOut(BaseModel):
     fallback_warn_temp_c: float
     history_points: list[RegressionPointOut]
     forecast_points: list[RegressionPointOut]
+
+
+class DeviceToggleIn(BaseModel):
+    is_on: bool
+    duration_minutes: int | None = Field(default=None, ge=1, le=240)
+
+
+class DeviceToggleOut(BaseModel):
+    device_id: int
+    greenhouse_id: int
+    device_type: str
+    display_name: str
+    is_on: bool
+    auto_off_at: datetime | None
+    updated_at: datetime
+    event_id: int
+    source: str
+    message_ru: str
+
+
+class ModeUpdateIn(BaseModel):
+    mode: Literal["auto", "manual"]
+
+
+class ModeUpdateOut(BaseModel):
+    greenhouse_id: int
+    mode: str
+    updated_at: datetime
+    message_ru: str

@@ -11,11 +11,13 @@ class Settings:
         database_url = os.getenv("DATABASE_URL", "").strip()
         if not database_url:
             raise RuntimeError("DATABASE_URL environment variable is required in backend/.env")
+        jwt_secret = os.getenv("JWT_SECRET", "").strip()
+        if not jwt_secret:
+            raise RuntimeError("JWT_SECRET environment variable is required in backend/.env")
         self.database_url: str = database_url
-        self.jwt_secret: str = os.getenv("JWT_SECRET", "")
+        self.jwt_secret: str = jwt_secret
         self.api_host: str = os.getenv("API_HOST", "0.0.0.0")
         self.api_port: int = int(os.getenv("API_PORT", "8000"))
-        self.default_owner_id: int = int(os.getenv("DEFAULT_OWNER_ID", "1"))
 
 
 settings = Settings()
