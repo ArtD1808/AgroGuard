@@ -6,18 +6,50 @@
     xmlns:vm="clr-namespace:AgroGuard.Mobile.ViewModels"
     xmlns:models="clr-namespace:AgroGuard.Mobile.Models"
     x:DataType="vm:DashboardViewModel"
-    Title="AgroGuard · Серик Абенов">
+    BackgroundColor="{StaticResource WarmOffWhite}"
+    Title="{Binding PageTitle}">
 
     <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Офлайн M8" Command="{Binding OpenOfflineScreenCommand}" />
+        <ToolbarItem Text="Офлайн" Command="{Binding OpenOfflineScreenCommand}" />
         <ToolbarItem Text="Настройки" Command="{Binding OpenSettingsCommand}" />
+        <ToolbarItem Text="Выход" Command="{Binding LogoutCommand}" />
     </ContentPage.ToolbarItems>
 
-    <RefreshView IsRefreshing="{Binding IsBusy}" Command="{Binding RefreshCommand}" RefreshColor="{StaticResource AgroGreen}">
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding RefreshCommand}" RefreshColor="{StaticResource AgroGreen}">
         <ScrollView>
             <VerticalStackLayout Padding="14,12,14,24" Spacing="12">
 
-                <CollectionView ItemsSource="{Binding Greenhouses}" HeightRequest="48" SelectionMode="None">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <Border
+                        Grid.Column="0"
+                        BackgroundColor="{Binding LiveBadgeBg}"
+                        Stroke="{Binding LiveBadgeColor}"
+                        StrokeThickness="1"
+                        Padding="10,4"
+                        VerticalOptions="Center">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="10" />
+                        </Border.StrokeShape>
+                        <Label
+                            Text="{Binding LiveBadgeText}"
+                            TextColor="{Binding LiveBadgeColor}"
+                            FontSize="11"
+                            FontAttributes="Bold" />
+                    </Border>
+                    <Label
+                        Grid.Column="1"
+                        Text="{Binding UpdatedAtText}"
+                        FontSize="12"
+                        TextColor="{StaticResource MutedText}"
+                        HorizontalTextAlignment="End"
+                        VerticalOptions="Center" />
+                </Grid>
+
+                <CollectionView
+                    IsVisible="{Binding HasGreenhouses}"
+                    ItemsSource="{Binding Greenhouses}"
+                    HeightRequest="48"
+                    SelectionMode="None">
                     <CollectionView.ItemsLayout>
                         <LinearItemsLayout Orientation="Horizontal" ItemSpacing="8" />
                     </CollectionView.ItemsLayout>
@@ -28,8 +60,10 @@
                                 MinimumHeightRequest="44"
                                 Padding="16,8"
                                 CornerRadius="12"
-                                BackgroundColor="{StaticResource AgroGreen}"
-                                TextColor="{StaticResource White}"
+                                BackgroundColor="{Binding PillBg}"
+                                TextColor="{Binding PillText}"
+                                BorderColor="{Binding PillBorder}"
+                                BorderWidth="1.5"
                                 FontAttributes="Bold"
                                 Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, Path=SelectGreenhouseCommand}"
                                 CommandParameter="{Binding .}" />
@@ -37,10 +71,12 @@
                     </CollectionView.ItemTemplate>
                 </CollectionView>
 
-                <Grid ColumnDefinitions="*,Auto">
-                    <Label Grid.Column="0" Text="{Binding GreenhouseHeader}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource MutedText}" VerticalOptions="Center" />
-                    <Label Grid.Column="1" Text="{Binding UpdatedAtText}" FontSize="12" TextColor="{StaticResource MutedText}" VerticalOptions="Center" />
-                </Grid>
+                <Label
+                    IsVisible="{Binding HasGreenhouses}"
+                    Text="{Binding GreenhouseHeader}"
+                    FontSize="13"
+                    FontAttributes="Bold"
+                    TextColor="{StaticResource MutedText}" />
 
                 <Border
                     BackgroundColor="{Binding StatusBannerColor}"
@@ -63,10 +99,20 @@
                     </Grid>
                 </Border>
 
-                <Button
-                    Text="↻ Обновить данные из PostgreSQL"
-                    Style="{StaticResource OutlineButton}"
-                    Command="{Binding RefreshCommand}" />
+                <Border
+                    IsVisible="{Binding HasNoGreenhouses}"
+                    BackgroundColor="{StaticResource CardWhite}"
+                    Stroke="{StaticResource CardBorder}"
+                    StrokeThickness="1.5"
+                    Padding="18">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="16" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="У этого аккаунта пока нет теплиц" FontSize="16" FontAttributes="Bold" />
+                        <Label Text="Подключенные теплицы и показания датчиков появятся здесь после регистрации объектов в системе." FontSize="13" TextColor="{StaticResource MutedText}" />
+                    </VerticalStackLayout>
+                </Border>
 
                 <Border
                     IsVisible="{Binding IsOffline}"
@@ -83,8 +129,8 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*" RowSpacing="10" ColumnSpacing="10">
-                    <Border Grid.Row="0" Grid.Column="0" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                <Grid IsVisible="{Binding HasGreenhouses}" RowDefinitions="Auto,Auto" ColumnDefinitions="*,*" RowSpacing="10" ColumnSpacing="10">
+                    <Border Grid.Row="0" Grid.Column="0" BackgroundColor="{Binding AirTempCardBg}" Stroke="{Binding AirTempCardBorder}" StrokeThickness="1.5" Padding="14">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="16" />
                         </Border.StrokeShape>
@@ -95,7 +141,7 @@
                         </VerticalStackLayout>
                     </Border>
 
-                    <Border Grid.Row="0" Grid.Column="1" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                    <Border Grid.Row="0" Grid.Column="1" BackgroundColor="{Binding AirHumidityCardBg}" Stroke="{Binding AirHumidityCardBorder}" StrokeThickness="1.5" Padding="14">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="16" />
                         </Border.StrokeShape>
@@ -106,7 +152,7 @@
                         </VerticalStackLayout>
                     </Border>
 
-                    <Border Grid.Row="1" Grid.Column="0" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                    <Border Grid.Row="1" Grid.Column="0" BackgroundColor="{Binding SoilMoistureCardBg}" Stroke="{Binding SoilMoistureCardBorder}" StrokeThickness="1.5" Padding="14">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="16" />
                         </Border.StrokeShape>
@@ -130,6 +176,7 @@
                 </Grid>
 
                 <Border
+                    IsVisible="{Binding HasGreenhouses}"
                     BackgroundColor="{Binding HeatGuardBgColor}"
                     Stroke="{Binding HeatGuardBorderColor}"
                     StrokeThickness="1.5"
@@ -156,6 +203,7 @@
                 </Border>
 
                 <Border
+                    IsVisible="{Binding HasGreenhouses}"
                     BackgroundColor="{StaticResource CardWhite}"
                     Stroke="{StaticResource CardBorder}"
                     StrokeThickness="1.5"
@@ -164,7 +212,7 @@
                         <RoundRectangle CornerRadius="16" />
                     </Border.StrokeShape>
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="Сводка по всем теплицам Серика" FontSize="13" FontAttributes="Bold" />
+                        <Label Text="{Binding AllGreenhousesTitle}" FontSize="13" FontAttributes="Bold" />
                         <Label Text="{Binding AllGreenhousesSummary}" FontSize="12" TextColor="{StaticResource MutedText}" />
                     </VerticalStackLayout>
                 </Border>

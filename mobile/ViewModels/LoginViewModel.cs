@@ -9,7 +9,7 @@ public sealed class LoginViewModel : BaseViewModel
     private readonly AppState _appState;
 
     private string _username = "serik.abenov";
-    private string _password = "StrongPassword123";
+    private string _password = string.Empty;
     private string _apiBaseUrl;
     private string _connectionHint = "Эмулятор Android: http://10.0.2.2:8000 · USB adb reverse: http://127.0.0.1:8000";
 
@@ -29,10 +29,6 @@ public sealed class LoginViewModel : BaseViewModel
         {
             ApiBaseUrl = "http://127.0.0.1:8000";
             _apiClient.SetBaseUrl(ApiBaseUrl);
-        });
-        TriggerDemoErrorCommand = new Command(() =>
-        {
-            ErrorMessage = "Неверный логин или пароль. Проверьте данные и повторите попытку.";
         });
     }
 
@@ -72,39 +68,63 @@ public sealed class LoginViewModel : BaseViewModel
         set => SetProperty(ref _connectionHint, value);
     }
 
+    public string LoginButtonText => IsBusy ? "Выполняется вход..." : "Войти в AgroGuard";
+
     public ICommand LoginCommand { get; }
     public ICommand UseEmulatorUrlCommand { get; }
     public ICommand UseUsbUrlCommand { get; }
-    public ICommand TriggerDemoErrorCommand { get; }
 
     private async Task SignInAsync()
     {
-        ErrorMessage = string.Empty;
-        var trimmedUser = (Username ?? string.Empty).Trim();
-        var trimmedPass = (Password ?? string.Empty).Trim();
+        if (IsBusy)
+        {
+            return;
+        }
 
-        if (string.IsNullOrWhiteSpace(trimmedUser) || string.IsNullOrWhiteSpace(trimmedPass))
+        ErrorMessage = string.Empty;
+        IsOffline = false;
+
+        var trimmedUser = (Username ?? string.Empty).Trim();
+        var rawPass = Password ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(trimmedUser) || string.IsNullOrWhiteSpace(rawPass))
         {
             ErrorMessage = "Введите логин и пароль фермера.";
             return;
         }
 
-        if (!string.Equals(trimmedUser, "serik.abenov", StringComparison.OrdinalIgnoreCase) || trimmedPass.Length < 4)
-        {
-            ErrorMessage = "Неверный логин или пароль. Проверьте данные и повторите попытку.";
-            return;
-        }
-
         IsBusy = true;
+        OnPropertyChanged(nameof(LoginButtonText));
+
         try
         {
             _apiClient.SetBaseUrl(ApiBaseUrl);
-            _appState.CurrentUsername = trimmedUser;
+            var result = await _apiClient.LoginAsync(trimmedUser, rawPass);
+            if (!result.IsSuccess || result.Data is null)
+            {
+                IsOffline = result.IsOffline;
+                ErrorMessage = string.IsNullOrWhiteSpace(result.ErrorMessage)
+                    ? "Неверный логин или пароль."
+                    : result.ErrorMessage;
+                return;
+            }
+
+            var user = result.Data.User;
+            _appState.FarmerFullName = user.FullName;
+            _appState.CurrentUsername = user.Username;
+            _appState.TempUnit = string.IsNullOrWhiteSpace(user.TempUnit) ? "C" : user.TempUnit;
+            _appState.Language = string.IsNullOrWhiteSpace(user.Language) ? "ru" : user.Language;
+            _appState.SelectedGreenhouseId = 0;
+            _appState.SelectedGreenhouseName = string.Empty;
+            _appState.LastCachedDashboard = null;
+
+            Password = string.Empty;
             await Shell.Current.GoToAsync("//main/dashboard");
         }
         finally
         {
             IsBusy = false;
+            OnPropertyChanged(nameof(LoginButtonText));
         }
     }
 }
