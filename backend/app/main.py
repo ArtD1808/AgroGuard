@@ -2,11 +2,11 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.routers import crop_profiles, greenhouses, health
+from app.routers import auth, crop_profiles, greenhouses, health
 
 app = FastAPI(
     title="AgroGuard API",
-    version="0.3.0",
+    version="0.4.0",
 )
 
 app.add_middleware(
@@ -18,6 +18,7 @@ app.add_middleware(
 )
 
 app.include_router(health.router)
+app.include_router(auth.router)
 app.include_router(crop_profiles.router)
 app.include_router(greenhouses.router)
 

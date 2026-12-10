@@ -1,15 +1,17 @@
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
-from sqlalchemy import desc, select
+from typing import Literal
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import desc, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.config import settings
 from app.database import get_db
-from app.models import Alert, Device, DeviceEvent, Greenhouse, HeatGuardForecast, SensorReading
+from app.models import Alert, Device, DeviceEvent, Greenhouse, HeatGuardForecast, SensorReading, User
 from app.schemas import (
     AlertOut,
     DashboardOut,
     DeviceEventOut,
     DeviceOut,
+    DeviceToggleIn,
+    DeviceToggleOut,
     DrySoilIntervalOut,
     GreenhouseDevicesOut,
     GreenhouseSummaryOut,
@@ -18,16 +20,15 @@ from app.schemas import (
     HistoryPointOut,
     HistorySummaryOut,
     HistoryThresholdsOut,
+    ModeUpdateIn,
+    ModeUpdateOut,
     ReadingsOut,
     ThresholdsOut,
 )
+from app.security import get_current_user
 from app.services.heat_guard import build_heat_guard_detail, to_compact
 
 router = APIRouter(prefix="/api", tags=["greenhouses"])
-
-
-def resolve_owner_id(x_owner_id: int | None = Header(default=None)) -> int:
-    return x_owner_id if x_owner_id is not None else settings.default_owner_id
 
 
 async def get_owned_greenhouse(
@@ -80,12 +81,12 @@ def evaluate_status(
 
 @router.get("/greenhouses", response_model=list[GreenhouseSummaryOut])
 async def list_greenhouses(
-    owner_id: int = Depends(resolve_owner_id),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[GreenhouseSummaryOut]:
     res = await db.execute(
         select(Greenhouse)
-        .where(Greenhouse.owner_id == owner_id)
+        .where(Greenhouse.owner_id == current_user.id)
         .order_by(Greenhouse.id)
     )
     greenhouses = res.scalars().all()
@@ -134,10 +135,10 @@ async def list_greenhouses(
 @router.get("/greenhouses/{greenhouse_id}/dashboard", response_model=DashboardOut)
 async def get_dashboard(
     greenhouse_id: int,
-    owner_id: int = Depends(resolve_owner_id),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> DashboardOut:
-    gh = await get_owned_greenhouse(db, greenhouse_id, owner_id)
+    gh = await get_owned_greenhouse(db, greenhouse_id, current_user.id)
 
     sr_res = await db.execute(
         select(SensorReading)
@@ -195,10 +196,10 @@ async def get_dashboard(
 @router.get("/greenhouses/{greenhouse_id}/heat-guard", response_model=HeatGuardDetailOut)
 async def get_heat_guard(
     greenhouse_id: int,
-    owner_id: int = Depends(resolve_owner_id),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> HeatGuardDetailOut:
-    gh = await get_owned_greenhouse(db, greenhouse_id, owner_id)
+    gh = await get_owned_greenhouse(db, greenhouse_id, current_user.id)
 
     sr_res = await db.execute(
         select(SensorReading)
@@ -221,10 +222,10 @@ async def get_heat_guard(
 @router.get("/greenhouses/{greenhouse_id}/devices", response_model=GreenhouseDevicesOut)
 async def get_devices(
     greenhouse_id: int,
-    owner_id: int = Depends(resolve_owner_id),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> GreenhouseDevicesOut:
-    gh = await get_owned_greenhouse(db, greenhouse_id, owner_id)
+    gh = await get_owned_greenhouse(db, greenhouse_id, current_user.id)
 
     dev_res = await db.execute(
         select(Device).where(Device.greenhouse_id == gh.id).order_by(Device.id)
@@ -356,21 +357,21 @@ async def collect_greenhouse_alerts(
 async def get_greenhouse_alerts(
     greenhouse_id: int,
     status_filter: str = Query(default="all", alias="status", pattern="^(active|resolved|all)$"),
-    owner_id: int = Depends(resolve_owner_id),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[AlertOut]:
-    gh = await get_owned_greenhouse(db, greenhouse_id, owner_id)
+    gh = await get_owned_greenhouse(db, greenhouse_id, current_user.id)
     return await collect_greenhouse_alerts(db, gh, status_filter)
 
 
 @router.get("/alerts", response_model=list[AlertOut])
 async def get_all_owner_alerts(
     status_filter: str = Query(default="all", alias="status", pattern="^(active|resolved|all)$"),
-    owner_id: int = Depends(resolve_owner_id),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[AlertOut]:
     gh_res = await db.execute(
-        select(Greenhouse).where(Greenhouse.owner_id == owner_id).order_by(Greenhouse.id)
+        select(Greenhouse).where(Greenhouse.owner_id == current_user.id).order_by(Greenhouse.id)
     )
     greenhouses = list(gh_res.scalars().all())
     combined: list[AlertOut] = []
@@ -384,10 +385,10 @@ async def get_all_owner_alerts(
 async def get_history(
     greenhouse_id: int,
     period: str = Query(default="week", pattern="^(day|week|month)$"),
-    owner_id: int = Depends(resolve_owner_id),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> HistoryOut:
-    gh = await get_owned_greenhouse(db, greenhouse_id, owner_id)
+    gh = await get_owned_greenhouse(db, greenhouse_id, current_user.id)
 
     latest_res = await db.execute(
         select(SensorReading.recorded_at)
@@ -525,3 +526,124 @@ async def get_history(
         points=points,
         dry_soil_intervals=dry_intervals,
     )
+
+
+@router.post("/greenhouses/{greenhouse_id}/devices/{device_type}", response_model=DeviceToggleOut)
+async def toggle_device(
+    greenhouse_id: int,
+    device_type: Literal["irrigation", "ventilation", "lamps", "heating"],
+    payload: DeviceToggleIn,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> DeviceToggleOut:
+    user_id = current_user.id
+    user_full_name = current_user.full_name
+
+    if db.in_transaction():
+        await db.commit()
+
+    async with db.begin():
+        gh = await get_owned_greenhouse(db, greenhouse_id, user_id)
+
+        dev_res = await db.execute(
+            select(Device)
+            .where(
+                Device.greenhouse_id == gh.id,
+                Device.device_type == device_type,
+            )
+            .with_for_update()
+        )
+        device = dev_res.scalar_one_or_none()
+        if device is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Устройство не найдено",
+            )
+
+        duration: int | None = None
+        if device_type == "irrigation" and payload.is_on:
+            duration = payload.duration_minutes or (
+                gh.crop_profile.default_watering_min if gh.crop_profile else 10
+            )
+            auto_off_expr = func.now() + timedelta(minutes=duration)
+        else:
+            auto_off_expr = None
+
+        upd_res = await db.execute(
+            update(Device)
+            .where(Device.id == device.id)
+            .values(
+                is_on=payload.is_on,
+                auto_off_at=auto_off_expr,
+                updated_at=func.now(),
+            )
+            .returning(Device.is_on, Device.auto_off_at, Device.updated_at)
+        )
+        updated_row = upd_res.one()
+
+        if payload.is_on:
+            if duration is not None:
+                note = f"{device.display_name} включен вручную ({user_full_name}, автооткл. через {duration} мин)"
+                message_ru = f"{device.display_name}: ВКЛЮЧЕН ({duration} мин)"
+            else:
+                note = f"{device.display_name}: включено вручную ({user_full_name})"
+                message_ru = f"{device.display_name}: ВКЛЮЧЕНО"
+        else:
+            note = f"{device.display_name}: выключено вручную ({user_full_name})"
+            state_word = "ВЫКЛЮЧЕН" if device_type in ("irrigation", "heating") else "ВЫКЛЮЧЕНО"
+            message_ru = f"{device.display_name}: {state_word}"
+
+        event = DeviceEvent(
+            device_id=device.id,
+            greenhouse_id=gh.id,
+            triggered_by_user_id=user_id,
+            new_state=payload.is_on,
+            source="manual",
+            note=note[:180],
+        )
+        db.add(event)
+        await db.flush()
+
+        return DeviceToggleOut(
+            device_id=device.id,
+            greenhouse_id=gh.id,
+            device_type=device.device_type,
+            display_name=device.display_name,
+            is_on=updated_row.is_on,
+            auto_off_at=updated_row.auto_off_at,
+            updated_at=updated_row.updated_at,
+            event_id=event.id,
+            source="manual",
+            message_ru=message_ru,
+        )
+
+
+@router.patch("/greenhouses/{greenhouse_id}/mode", response_model=ModeUpdateOut)
+async def update_greenhouse_mode(
+    greenhouse_id: int,
+    payload: ModeUpdateIn,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ModeUpdateOut:
+    user_id = current_user.id
+
+    if db.in_transaction():
+        await db.commit()
+
+    async with db.begin():
+        gh = await get_owned_greenhouse(db, greenhouse_id, user_id)
+        upd_res = await db.execute(
+            update(Greenhouse)
+            .where(Greenhouse.id == gh.id)
+            .values(mode=payload.mode, updated_at=func.now())
+            .returning(Greenhouse.mode, Greenhouse.updated_at)
+        )
+        updated_row = upd_res.one()
+
+        mode_label = "Автомат" if updated_row.mode == "auto" else "Ручной"
+        return ModeUpdateOut(
+            greenhouse_id=gh.id,
+            mode=updated_row.mode,
+            updated_at=updated_row.updated_at,
+            message_ru=f"Режим теплицы «{gh.name}»: {mode_label}",
+        )
