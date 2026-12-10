@@ -1,16 +1,26 @@
 # Python / Backend
+.env
+.env.*
+!.env.example
 **/venv/
 **/.venv/
 **/__pycache__/
 **/*.pyc
 **/.env
+backend/.env
 
-# .NET MAUI / Visual Studio
+# .NET MAUI / Visual Studio / Android
 **/[Bb]in/
 **/[Oo]bj/
 **/.vs/
 *.user
 *.suo
+*.apk
+*.aab
+
+# Local Handoff & Deliverables
+_handoff_zips/
+week3_deliverables/
 
 # OS / IDE
 .DS_Store
