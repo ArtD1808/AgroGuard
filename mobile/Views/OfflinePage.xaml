@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:vm="clr-namespace:AgroGuard.Mobile.ViewModels"
     x:DataType="vm:OfflineViewModel"
+    BackgroundColor="{StaticResource WarmOffWhite}"
     Title="Офлайн-режим (M8)">
 
     <ScrollView>
@@ -90,11 +91,14 @@
             <Button
                 Text="↻ Повторить подключение"
                 Style="{StaticResource PrimaryButton}"
+                MinimumHeightRequest="50"
+                IsEnabled="{Binding IsNotBusy}"
                 Command="{Binding RetryConnectionCommand}" />
 
             <Button
                 Text="Вернуться на главную панель"
                 Style="{StaticResource OutlineButton}"
+                MinimumHeightRequest="48"
                 Command="{Binding BackToDashboardCommand}" />
 
             <Label

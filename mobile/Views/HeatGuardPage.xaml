@@ -3,8 +3,206 @@
     x:Class="AgroGuard.Mobile.Views.HeatGuardPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    Title="Heat Guard">
-    <VerticalStackLayout Padding="20" Spacing="10" VerticalOptions="Center">
-        <Label Text="Heat Guard" FontSize="18" FontAttributes="Bold" HorizontalOptions="Center" />
-    </VerticalStackLayout>
+    xmlns:vm="clr-namespace:AgroGuard.Mobile.ViewModels"
+    x:DataType="vm:HeatGuardViewModel"
+    Title="{Binding PageTitle}">
+
+    <RefreshView IsRefreshing="{Binding IsBusy}" Command="{Binding RefreshCommand}" RefreshColor="{StaticResource AgroGreen}">
+        <ScrollView>
+            <VerticalStackLayout Padding="14,12,14,24" Spacing="12">
+
+                <Border BackgroundColor="#E5ECE6" StrokeThickness="0" Padding="4">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="14" />
+                    </Border.StrokeShape>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                        <Button
+                            Grid.Column="0"
+                            Text="Прогноз (2 ч)"
+                            MinimumHeightRequest="42"
+                            CornerRadius="10"
+                            FontSize="13"
+                            FontAttributes="Bold"
+                            BackgroundColor="{Binding ForecastTabBg}"
+                            TextColor="{Binding ForecastTabText}"
+                            Command="{Binding SelectForecastTabCommand}" />
+                        <Button
+                            Grid.Column="1"
+                            Text="Learning mode"
+                            MinimumHeightRequest="42"
+                            CornerRadius="10"
+                            FontSize="13"
+                            FontAttributes="Bold"
+                            BackgroundColor="{Binding LearningTabBg}"
+                            TextColor="{Binding LearningTabText}"
+                            Command="{Binding SelectLearningTabCommand}" />
+                    </Grid>
+                </Border>
+
+                <Border
+                    IsVisible="{Binding HasError}"
+                    BackgroundColor="{StaticResource SoftRed}"
+                    Stroke="{StaticResource CriticalRed}"
+                    StrokeThickness="1.5"
+                    Padding="12">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="14" />
+                    </Border.StrokeShape>
+                    <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource CriticalRed}" FontAttributes="Bold" FontSize="13" />
+                </Border>
+
+                <VerticalStackLayout IsVisible="{Binding HasData}" Spacing="12">
+
+                    <VerticalStackLayout IsVisible="{Binding IsForecastTab}" Spacing="12">
+
+                        <Border BackgroundColor="{Binding BannerColor}" StrokeThickness="0" Padding="15,13">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="16" />
+                            </Border.StrokeShape>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <VerticalStackLayout Grid.Column="0" Spacing="3">
+                                    <Label Text="{Binding BannerTitle}" TextColor="{StaticResource White}" FontSize="16" FontAttributes="Bold" />
+                                    <Label Text="{Binding BannerSub}" TextColor="{StaticResource White}" FontSize="12" Opacity="0.92" />
+                                </VerticalStackLayout>
+                                <Border Grid.Column="1" BackgroundColor="#38FFFFFF" StrokeThickness="0" Padding="10,5" VerticalOptions="Center">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="12" />
+                                    </Border.StrokeShape>
+                                    <Label Text="{Binding BannerBadge}" TextColor="{StaticResource White}" FontSize="11" FontAttributes="Bold" />
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="12">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="16" />
+                            </Border.StrokeShape>
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Grid.Column="0" Text="Линейная регрессия T(t) = a + b·t" FontSize="13" FontAttributes="Bold" />
+                                    <Label Grid.Column="1" Text="Окно: 2 ч" FontSize="12" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                                </Grid>
+                                <GraphicsView
+                                    x:Name="HeatGuardChartView"
+                                    Drawable="{Binding ChartDrawable}"
+                                    HeightRequest="205" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Border Grid.Column="0" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="10,12">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="14" />
+                                </Border.StrokeShape>
+                                <VerticalStackLayout Spacing="3" HorizontalOptions="Center">
+                                    <Label Text="ETA до T_max" FontSize="11" FontAttributes="Bold" TextColor="{StaticResource MutedText}" HorizontalTextAlignment="Center" />
+                                    <Label Text="{Binding EtaText}" FontSize="16" FontAttributes="Bold" TextColor="{Binding EtaColor}" HorizontalTextAlignment="Center" />
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <Border Grid.Column="1" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="10,12">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="14" />
+                                </Border.StrokeShape>
+                                <VerticalStackLayout Spacing="3" HorizontalOptions="Center">
+                                    <Label Text="Скорость" FontSize="11" FontAttributes="Bold" TextColor="{StaticResource MutedText}" HorizontalTextAlignment="Center" />
+                                    <Label Text="{Binding SlopeText}" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource WarningAmber}" HorizontalTextAlignment="Center" />
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <Border Grid.Column="2" BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="10,12">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="14" />
+                                </Border.StrokeShape>
+                                <VerticalStackLayout Spacing="3" HorizontalOptions="Center">
+                                    <Label Text="Точность R²" FontSize="11" FontAttributes="Bold" TextColor="{StaticResource MutedText}" HorizontalTextAlignment="Center" />
+                                    <Label Text="{Binding RSquaredText}" FontSize="17" FontAttributes="Bold" TextColor="{StaticResource AgroGreen}" HorizontalTextAlignment="Center" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </Grid>
+
+                        <Button
+                            Text="Открыть вентиляцию / Устройства"
+                            Style="{StaticResource DangerButton}"
+                            Command="{Binding OpenDevicesCommand}" />
+
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout IsVisible="{Binding IsLearningTab}" Spacing="12">
+
+                        <Border BackgroundColor="{StaticResource WarningAmber}" StrokeThickness="0" Padding="15,13">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="16" />
+                            </Border.StrokeShape>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <VerticalStackLayout Grid.Column="0" Spacing="3">
+                                    <Label Text="Learning mode" TextColor="{StaticResource White}" FontSize="17" FontAttributes="Bold" />
+                                    <Label Text="{Binding LearningBannerSub}" TextColor="{StaticResource White}" FontSize="12" Opacity="0.94" />
+                                </VerticalStackLayout>
+                                <Border Grid.Column="1" BackgroundColor="#38FFFFFF" StrokeThickness="0" Padding="10,5" VerticalOptions="Center">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="12" />
+                                    </Border.StrokeShape>
+                                    <Label Text="{Binding LearningProgressBadge}" TextColor="{StaticResource White}" FontSize="12" FontAttributes="Bold" />
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="14">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="16" />
+                            </Border.StrokeShape>
+                            <VerticalStackLayout Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Grid.Column="0" Text="Накопление 2-часового окна" FontSize="14" FontAttributes="Bold" />
+                                    <Label Grid.Column="1" Text="{Binding LearningPointsText}" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource MutedText}" />
+                                </Grid>
+                                <ProgressBar Progress="{Binding LearningProgress}" ProgressColor="{StaticResource WarningAmber}" HeightRequest="8" />
+                                <Label
+                                    Text="Пока недостаточно точек для надежного прогноза (R² &gt;= 0.6), работает защитный режим по выбранному профилю культуры."
+                                    FontSize="12.5"
+                                    TextColor="{StaticResource MutedText}" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border BackgroundColor="{StaticResource AgroGreenSoft}" Stroke="{StaticResource AgroGreen}" StrokeThickness="1.5" Padding="14">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="16" />
+                            </Border.StrokeShape>
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="{Binding LearningProfileText}" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource AgroGreen}" />
+                                <Label Text="{Binding LearningMaxText}" FontSize="13" FontAttributes="Bold" />
+                                <Label Text="{Binding LearningFallbackText}" FontSize="13" FontAttributes="Bold" TextColor="#9A4D06" />
+                                <Label
+                                    Text="Как только соберутся 2 часа истории, Heat Guard автоматически переключится на полный прогноз."
+                                    FontSize="12"
+                                    TextColor="{StaticResource MutedText}" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border BackgroundColor="{StaticResource CardWhite}" Stroke="{StaticResource CardBorder}" StrokeThickness="1.5" Padding="12">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="16" />
+                            </Border.StrokeShape>
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="Текущие замеры окна обучения" FontSize="13" FontAttributes="Bold" />
+                                <GraphicsView
+                                    x:Name="LearningChartView"
+                                    Drawable="{Binding ChartDrawable}"
+                                    HeightRequest="190" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Button
+                            Text="Перейти к устройствам"
+                            Style="{StaticResource PrimaryButton}"
+                            Command="{Binding OpenDevicesCommand}" />
+
+                    </VerticalStackLayout>
+
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
 </ContentPage>

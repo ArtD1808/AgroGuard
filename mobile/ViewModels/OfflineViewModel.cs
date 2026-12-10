@@ -9,10 +9,10 @@ public sealed class OfflineViewModel : BaseViewModel
     private readonly AppState _appState;
 
     private string _cachedTimeText = "Показаны последние кэшированные данные";
-    private string _cachedTemp = "27.6 °C";
-    private string _cachedHumidity = "62.0 %";
-    private string _cachedSoil = "54.0 %";
-    private string _cachedLux = "14 200 лк";
+    private string _cachedTemp = "--.- °C";
+    private string _cachedHumidity = "-- %";
+    private string _cachedSoil = "-- %";
+    private string _cachedLux = "---- лк";
     private string _reconnectStatus = string.Empty;
 
     public OfflineViewModel(ApiClient apiClient, AppState appState)
@@ -68,7 +68,14 @@ public sealed class OfflineViewModel : BaseViewModel
         var cached = _appState.LastCachedDashboard;
         if (cached is null)
         {
-            CachedTimeText = $"{_appState.SelectedGreenhouseName} · локальный кэш последнего сеанса";
+            var label = string.IsNullOrWhiteSpace(_appState.SelectedGreenhouseName)
+                ? "Локальный кэш последнего сеанса"
+                : $"{_appState.SelectedGreenhouseName} · локальный кэш последнего сеанса";
+            CachedTimeText = label;
+            CachedTemp = "--.- °C";
+            CachedHumidity = "-- %";
+            CachedSoil = "-- %";
+            CachedLux = "---- лк";
             return;
         }
 
@@ -81,6 +88,11 @@ public sealed class OfflineViewModel : BaseViewModel
 
     private async Task RetryAsync()
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
         IsBusy = true;
         ReconnectStatus = "Проверка доступности сервера /api/health...";
         try
@@ -89,7 +101,8 @@ public sealed class OfflineViewModel : BaseViewModel
             if (res.IsSuccess)
             {
                 ReconnectStatus = "Связь восстановлена! Переход на панель мониторинга...";
-                await Shell.Current.GoToAsync("..");
+                var hasToken = await _apiClient.HasSavedTokenAsync();
+                await Shell.Current.GoToAsync(hasToken ? ".." : "//login");
             }
             else
             {

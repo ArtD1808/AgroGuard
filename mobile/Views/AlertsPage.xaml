@@ -3,8 +3,123 @@
     x:Class="AgroGuard.Mobile.Views.AlertsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    Title="Уведомления">
-    <VerticalStackLayout Padding="20" Spacing="10" VerticalOptions="Center">
-        <Label Text="Уведомления" FontSize="18" FontAttributes="Bold" HorizontalOptions="Center" />
-    </VerticalStackLayout>
+    xmlns:vm="clr-namespace:AgroGuard.Mobile.ViewModels"
+    x:DataType="vm:AlertsViewModel"
+    Title="Уведомления и тревоги">
+
+    <RefreshView IsRefreshing="{Binding IsBusy}" Command="{Binding RefreshCommand}" RefreshColor="{StaticResource AgroGreen}">
+        <ScrollView>
+            <VerticalStackLayout Padding="14,12,14,24" Spacing="12">
+
+                <Border BackgroundColor="#E5ECE6" StrokeThickness="0" Padding="4">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="14" />
+                    </Border.StrokeShape>
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                        <Button
+                            Grid.Column="0"
+                            Text="Все"
+                            MinimumHeightRequest="42"
+                            CornerRadius="10"
+                            FontSize="13"
+                            FontAttributes="Bold"
+                            BackgroundColor="{Binding AllTabBg}"
+                            TextColor="{Binding AllTabText}"
+                            Command="{Binding SelectFilterCommand}"
+                            CommandParameter="all" />
+                        <Button
+                            Grid.Column="1"
+                            Text="Активные"
+                            MinimumHeightRequest="42"
+                            CornerRadius="10"
+                            FontSize="13"
+                            FontAttributes="Bold"
+                            BackgroundColor="{Binding ActiveTabBg}"
+                            TextColor="{Binding ActiveTabText}"
+                            Command="{Binding SelectFilterCommand}"
+                            CommandParameter="active" />
+                        <Button
+                            Grid.Column="2"
+                            Text="Решенные"
+                            MinimumHeightRequest="42"
+                            CornerRadius="10"
+                            FontSize="13"
+                            FontAttributes="Bold"
+                            BackgroundColor="{Binding ResolvedTabBg}"
+                            TextColor="{Binding ResolvedTabText}"
+                            Command="{Binding SelectFilterCommand}"
+                            CommandParameter="resolved" />
+                    </Grid>
+                </Border>
+
+                <Label Text="{Binding SummaryText}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource MutedText}" />
+
+                <Border
+                    IsVisible="{Binding HasError}"
+                    BackgroundColor="{StaticResource SoftRed}"
+                    Stroke="{StaticResource CriticalRed}"
+                    StrokeThickness="1.5"
+                    Padding="12">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="14" />
+                    </Border.StrokeShape>
+                    <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource CriticalRed}" FontAttributes="Bold" FontSize="13" />
+                </Border>
+
+                <Border
+                    IsVisible="{Binding IsEmpty}"
+                    BackgroundColor="{StaticResource AgroGreenSoft}"
+                    Stroke="{StaticResource AgroGreen}"
+                    StrokeThickness="1.5"
+                    Padding="14">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="14" />
+                    </Border.StrokeShape>
+                    <Label Text="{Binding EmptyMessage}" TextColor="{StaticResource AgroGreen}" FontAttributes="Bold" FontSize="13" />
+                </Border>
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Alerts}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AlertListItem">
+                            <Border
+                                BackgroundColor="{Binding CardFill}"
+                                Stroke="{Binding BorderStroke}"
+                                StrokeThickness="1.5"
+                                Opacity="{Binding CardOpacity}"
+                                Padding="14">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="16" />
+                                </Border.StrokeShape>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:AlertsViewModel}}, Path=OpenAlertCommand}"
+                                        CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                                <VerticalStackLayout Spacing="6">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <Border Grid.Column="0" BackgroundColor="{Binding BadgeColor}" StrokeThickness="0" Padding="9,4" VerticalOptions="Center">
+                                            <Border.StrokeShape>
+                                                <RoundRectangle CornerRadius="10" />
+                                            </Border.StrokeShape>
+                                            <Label Text="{Binding BadgeText}" TextColor="{StaticResource White}" FontSize="11" FontAttributes="Bold" />
+                                        </Border>
+                                        <Label Grid.Column="1" Text="{Binding GreenhouseName}" FontSize="13" FontAttributes="Bold" VerticalOptions="Center" />
+                                        <Label Grid.Column="2" Text="{Binding TimeText}" FontSize="11.5" FontAttributes="Bold" TextColor="{StaticResource MutedText}" VerticalOptions="Center" />
+                                    </Grid>
+                                    <Label Text="{Binding MessageRu}" FontSize="13.5" TextColor="{StaticResource CharcoalText}" />
+                                    <Label
+                                        IsVisible="{Binding IsActive}"
+                                        Text="Перейти к управлению →"
+                                        FontSize="12.5"
+                                        FontAttributes="Bold"
+                                        TextColor="{Binding ActionLinkColor}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
 </ContentPage>
