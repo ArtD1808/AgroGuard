@@ -26,6 +26,7 @@ from app.schemas import (
     ThresholdsOut,
 )
 from app.security import get_current_user
+from app.services.automation import evaluate
 from app.services.heat_guard import build_heat_guard_detail, to_compact
 
 router = APIRouter(prefix="/api", tags=["greenhouses"])
@@ -72,10 +73,14 @@ def evaluate_status(
         level = "critical" if soil_m <= s_min - 15.0 else "warning"
         prefix = "КРИТИЧНО" if level == "critical" else "Внимание"
         return (level, f"{prefix}: сухая почва {soil_m:.1f}% (мин. {s_min:.1f}%)")
+    if soil_m > float(gh.max_soil_moisture):
+        return ("warning", f"Переувлажнение почвы {soil_m:.1f}%")
+    if not float(gh.min_air_humidity) <= air_h <= float(gh.max_air_humidity):
+        return ("warning", f"Влажность воздуха вне нормы {air_h:.1f}%")
+    if latest.light_lux < gh.min_light_lux:
+        return ("warning", f"Недостаточно света {latest.light_lux} лк")
     if hg_risk in ("critical", "warning") and eta_minutes is not None:
         return ("warning", f"Внимание: перегрев через {eta_minutes} мин")
-    if air_h < float(gh.min_air_humidity) or air_h > float(gh.max_air_humidity):
-        return ("warning", f"Внимание: влажность воздуха {air_h:.1f}% вне нормы")
     return ("ok", "Все показатели в норме")
 
 
@@ -96,7 +101,7 @@ async def list_greenhouses(
         sr_res = await db.execute(
             select(SensorReading)
             .where(SensorReading.greenhouse_id == gh.id)
-            .order_by(desc(SensorReading.recorded_at))
+            .order_by(desc(SensorReading.recorded_at), desc(SensorReading.id))
             .limit(1)
         )
         latest = sr_res.scalar_one_or_none()
@@ -143,7 +148,7 @@ async def get_dashboard(
     sr_res = await db.execute(
         select(SensorReading)
         .where(SensorReading.greenhouse_id == gh.id)
-        .order_by(desc(SensorReading.recorded_at))
+        .order_by(desc(SensorReading.recorded_at), desc(SensorReading.id))
         .limit(30)
     )
     recent = list(sr_res.scalars().all())
@@ -204,7 +209,7 @@ async def get_heat_guard(
     sr_res = await db.execute(
         select(SensorReading)
         .where(SensorReading.greenhouse_id == gh.id)
-        .order_by(desc(SensorReading.recorded_at))
+        .order_by(desc(SensorReading.recorded_at), desc(SensorReading.id))
         .limit(30)
     )
     recent = list(sr_res.scalars().all())
@@ -301,55 +306,6 @@ async def collect_greenhouse_alerts(
         for a in rows
     ]
 
-    if status_filter in ("all", "active"):
-        sr_res = await db.execute(
-            select(SensorReading)
-            .where(SensorReading.greenhouse_id == gh.id)
-            .order_by(desc(SensorReading.recorded_at))
-            .limit(1)
-        )
-        latest = sr_res.scalar_one_or_none()
-        if latest is not None:
-            cp_name = gh.crop_profile.name_ru if gh.crop_profile else "Культура"
-            air_t = float(latest.air_temp_c)
-            soil_m = float(latest.soil_moisture_pct)
-            if air_t > float(gh.max_air_temp):
-                items.insert(
-                    0,
-                    AlertOut(
-                        id=900000 + gh.id * 10 + 1,
-                        greenhouse_id=gh.id,
-                        greenhouse_name=gh.name,
-                        severity="critical",
-                        alert_type="overheat",
-                        message_ru=(
-                            f"{gh.name} ({cp_name}): критический перегрев {air_t:.1f} °C "
-                            f"(порог {float(gh.max_air_temp):.1f} °C). Откройте вентиляцию!"
-                        ),
-                        is_resolved=False,
-                        created_at=latest.recorded_at,
-                        resolved_at=None,
-                    ),
-                )
-            if soil_m < float(gh.min_soil_moisture):
-                items.insert(
-                    0,
-                    AlertOut(
-                        id=900000 + gh.id * 10 + 2,
-                        greenhouse_id=gh.id,
-                        greenhouse_name=gh.name,
-                        severity="critical" if soil_m <= float(gh.min_soil_moisture) - 15.0 else "warning",
-                        alert_type="dry_soil",
-                        message_ru=(
-                            f"{gh.name} ({cp_name}): сухая почва {soil_m:.1f}% "
-                            f"(ниже нормы {float(gh.min_soil_moisture):.1f}%). Требуется полив!"
-                        ),
-                        is_resolved=False,
-                        created_at=latest.recorded_at,
-                        resolved_at=None,
-                    ),
-                )
-
     return items
 
 
@@ -393,7 +349,7 @@ async def get_history(
     latest_res = await db.execute(
         select(SensorReading.recorded_at)
         .where(SensorReading.greenhouse_id == gh.id)
-        .order_by(desc(SensorReading.recorded_at))
+        .order_by(desc(SensorReading.recorded_at), desc(SensorReading.id))
         .limit(1)
     )
     anchor = latest_res.scalar_one_or_none() or datetime.now(timezone.utc)
@@ -545,6 +501,10 @@ async def toggle_device(
     async with db.begin():
         gh = await get_owned_greenhouse(db, greenhouse_id, user_id)
 
+        await db.refresh(gh, with_for_update={"of": Greenhouse})
+        if gh.mode != "manual":
+            raise HTTPException(409, "Сначала выберите ручной режим")
+
         dev_res = await db.execute(
             select(Device)
             .where(
@@ -640,6 +600,8 @@ async def update_greenhouse_mode(
         )
         updated_row = upd_res.one()
 
+        await db.refresh(gh)
+        await evaluate(db, gh)
         mode_label = "Автомат" if updated_row.mode == "auto" else "Ручной"
         return ModeUpdateOut(
             greenhouse_id=gh.id,
