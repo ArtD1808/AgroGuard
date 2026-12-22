@@ -142,6 +142,9 @@ public sealed class AlertsViewModel : BaseViewModel
                 return;
             }
 
+            if (Alerts.Select(a => (a.Dto.Id, a.Dto.MessageRu, a.Dto.IsResolved))
+                .SequenceEqual(res.Data.Select(a => (a.Id, a.MessageRu, a.IsResolved)))
+                && Alerts.Count > 0) return;
             Alerts.Clear();
             foreach (var alert in res.Data)
             {

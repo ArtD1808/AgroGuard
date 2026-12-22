@@ -65,21 +65,16 @@ public sealed class SettingsViewModel : BaseViewModel
         TestInvalidSoilCommand = new AsyncRelayCommand(() =>
         {
             SoilMinInput = "-50";
-            ValidateAndSaveThresholds();
-            return Task.CompletedTask;
+            return ValidateAndSaveThresholdsAsync();
         });
-        SaveThresholdsCommand = new AsyncRelayCommand(() =>
-        {
-            ValidateAndSaveThresholds();
-            return Task.CompletedTask;
-        });
+        SaveThresholdsCommand = new AsyncRelayCommand(ValidateAndSaveThresholdsAsync);
         SetTempUnitCommand = new AsyncRelayCommand(param =>
         {
             if (param is string unit && (unit == "C" || unit == "F"))
             {
                 _appState.TempUnit = unit;
                 NotifyUnitAndLangChanged();
-                StatusMessage = $"Единицы температуры переключены на °{unit}.";
+                StatusMessage = $"Выбрано °{unit}. Нажмите «Сохранить настройки».";
                 ValidationError = string.Empty;
             }
             return Task.CompletedTask;
@@ -280,11 +275,22 @@ public sealed class SettingsViewModel : BaseViewModel
 
             RebuildProfileOptions();
 
-            var active = _rawProfiles.FirstOrDefault(p => p.Code == _selectedProfileCode);
-            if (active is not null)
+            var current = await _apiClient.ReadSettingsAsync(_appState.SelectedGreenhouseId);
+            if (current.Data is not { } data)
             {
-                LoadProfileInputs(active);
+                IsOffline = current.IsOffline;
+                ValidationError = current.ErrorMessage;
+                return;
             }
+            TempMinInput = data.Low.ToString("0.#", CultureInfo.InvariantCulture);
+            TempMaxInput = data.High.ToString("0.#", CultureInfo.InvariantCulture);
+            SoilMinInput = data.Soil.ToString("0.#", CultureInfo.InvariantCulture);
+            WateringMinInput = data.Minutes.ToString(CultureInfo.InvariantCulture);
+            LightScheduleText = $"{data.Start:00}:00 - {data.End:00}:00";
+            _appState.TempUnit = data.Unit;
+            NotifyUnitAndLangChanged();
+            ValidationError = string.Empty;
+            StatusMessage = $"{_appState.SelectedGreenhouseName} · настройки из базы";
         }
         finally
         {
@@ -320,11 +326,16 @@ public sealed class SettingsViewModel : BaseViewModel
         }
     }
 
-    private void ValidateAndSaveThresholds()
+    private async Task ValidateAndSaveThresholdsAsync()
     {
         StatusMessage = string.Empty;
         ValidationError = string.Empty;
 
+        if (IsBusy || IsOffline)
+        {
+            ValidationError = "Дождитесь загрузки настроек теплицы";
+            return;
+        }
         if (!TryParseDouble(SoilMinInput, out var soilMin) || soilMin < 0 || soilMin > 100)
         {
             ValidationError = $"Ошибка валидации: влажность почвы должна быть от 0% до 100% (введено {SoilMinInput}%).";
@@ -343,7 +354,30 @@ public sealed class SettingsViewModel : BaseViewModel
             return;
         }
 
-        StatusMessage = $"Пороги проверены и сохранены: {tempMin:0.#}-{tempMax:0.#} °C, почва >= {soilMin:0.#}%, полив {wateringMin} мин.";
+        string[] hours = LightScheduleText.Split('-', StringSplitOptions.TrimEntries);
+        if (hours.Length != 2 || !TimeOnly.TryParseExact(hours[0], "HH:mm", out var start)
+            || !TimeOnly.TryParseExact(hours[1], "HH:mm", out var end)
+            || start.Minute != 0 || end.Minute != 0 || start == end)
+        {
+            ValidationError = "Укажите два разных целых часа, например 06:00 - 20:00";
+            return;
+        }
+        if (!double.IsFinite(tempMin) || !double.IsFinite(tempMax) || !double.IsFinite(soilMin)
+            || tempMin < -40 || tempMax > 80
+            || new[] { tempMin, tempMax, soilMin }.Any(v => Math.Round(v, 1) != v))
+        {
+            ValidationError = "Температура от −40 до 80 °C. Допустим один знак после запятой.";
+            return;
+        }
+        var data = new ClimateSettings(tempMin, tempMax, soilMin, wateringMin,
+            start.Hour, end.Hour, _appState.TempUnit);
+        var result = await _apiClient.SaveSettingsAsync(_appState.SelectedGreenhouseId, data);
+        if (!result.IsSuccess)
+        {
+            ValidationError = result.ErrorMessage;
+            return;
+        }
+        StatusMessage = $"Сохранено · почва от {soilMin}% · полив {wateringMin} мин · °{data.Unit}";
     }
 
     private async Task TestHealthAsync()

@@ -62,7 +62,7 @@
                                         </Border.StrokeShape>
                                         <Border.GestureRecognizers>
                                             <TapGestureRecognizer
-                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=SelectCropProfileCommand}"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, x:DataType={x:Type vm:SettingsViewModel}, Path=SelectCropProfileCommand}"
                                                 CommandParameter="{Binding .}" />
                                         </Border.GestureRecognizers>
                                         <VerticalStackLayout Spacing="2">
@@ -140,7 +140,9 @@
                             </VerticalStackLayout>
                         </Grid>
 
-                        <Label Text="{Binding LightScheduleText, StringFormat='Расписание фитоламп: {0}'}" FontSize="12.5" TextColor="{StaticResource MutedText}" FontAttributes="Bold" />
+                        <Label Text="Фитолампы · UTC+5 · целые часы" FontAttributes="Bold" />
+                        <Entry Text="{Binding LightScheduleText}" Placeholder="06:00 - 20:00" />
+                        <Label Text="Пороги задаются в °C. Выберите единицы отображения ниже и нажмите «Сохранить»." FontSize="12" />
 
                         <Border
                             IsVisible="{Binding HasValidationError}"
@@ -166,7 +168,7 @@
                             <Label Text="{Binding StatusMessage}" TextColor="{StaticResource AgroGreen}" FontAttributes="Bold" FontSize="12.5" />
                         </Border>
 
-                        <Button Text="Проверить и сохранить пороги" Style="{StaticResource PrimaryButton}" Command="{Binding SaveThresholdsCommand}" />
+                        <Button Text="Сохранить настройки" Style="{StaticResource PrimaryButton}" Command="{Binding SaveThresholdsCommand}" />
                     </VerticalStackLayout>
                 </Border>
 
@@ -249,7 +251,7 @@
                             <Border.StrokeShape>
                                 <RoundRectangle CornerRadius="10" />
                             </Border.StrokeShape>
-                            <Entry Text="{Binding ApiUrlInput}" Placeholder="http://10.0.2.2:8000" Keyboard="Url" />
+                            <Entry Text="{Binding ApiUrlInput}" Placeholder="http://10.0.2.2:8055" Keyboard="Url" />
                         </Border>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                             <Button Grid.Column="0" Text="Сохранить URL" Style="{StaticResource OutlineButton}" Command="{Binding SaveApiUrlCommand}" />
