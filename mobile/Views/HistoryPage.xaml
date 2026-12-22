@@ -54,7 +54,7 @@
                                     BackgroundColor="{Binding PillBg}"
                                     TextColor="{Binding PillText}"
                                     FontAttributes="Bold"
-                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HistoryViewModel}}, Path=SelectGreenhouseCommand}"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HistoryViewModel}}, x:DataType={x:Type vm:HistoryViewModel}, Path=SelectGreenhouseCommand}"
                                     CommandParameter="{Binding .}" />
                             </DataTemplate>
                         </CollectionView.ItemTemplate>

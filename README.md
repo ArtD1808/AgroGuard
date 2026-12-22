@@ -6,7 +6,7 @@
 **Team:** Artur Kurmashev · Maxim Li · Nurdaulet Zhumabay · Ilnur Garifov  
 **Repository:** https://github.com/ArtD1808/AgroGuard  
 **Figma Prototype:** https://www.figma.com/design/9NNmGFH6OFR9xb7BcEw9Jh/AgroGuard-%E2%80%94-Interactive-UI-Prototype--Maxim-n-Ilnur-?t=3QxbebN2A01O0MHn-0  
-**Current stage:** Week 3 - App Skeleton & Data (.NET MAUI Android + FastAPI + PostgreSQL 16)
+**Current stage:** Week 5, Automation, Alerts, History, Settings and Recovery (M4–M8)
 
 ---
 
@@ -82,7 +82,7 @@ its signature feature **Heat Guard** runs OLS linear regression `T(t) = a + b*t`
 
 ---
 
-## 📂 Repository Structure (Week 3)
+## 📂 Repository Structure
 
 ```text
 AgroGuard/
@@ -172,33 +172,58 @@ AgroGuard/
 
 ---
 
-## 🚀 Quick Local Setup (Week 3)
+## Week 5 setup
 
-### 1. PostgreSQL Database
-```bash
-psql -U postgres -c "CREATE DATABASE agroguard ENCODING 'UTF8';"
-psql -U postgres -d agroguard -f database/schema.sql
-psql -U postgres -d agroguard -f database/seed.sql
+The Android app uses .NET 10 MAUI. The API uses FastAPI and PostgreSQL.
+The classroom demo uses test readings and simulated devices. No hardware is required.
+
+1. Use a PostgreSQL database and an account with permission to create a schema.
+2. Create a Python virtual environment in backend/.venv, install backend/requirements.txt
+   and configure backend/.env from .env.example. Use a private JWT secret.
+3. From backend run `python week5_demo.py`. On Windows, Start-Week5.cmd
+   uses the existing virtual environment. It creates a separate schema named
+   week5 on the first run. Leave the server running. The console shows a
+   temporary password for serik.abenov and aidar.nurgaliyev.
+4. Install the signed APK. Use http://10.0.2.2:8055 on an Android emulator
+   with host loopback forwarding. For USB, run `adb reverse tcp:8055 tcp:8055`
+   and select http://127.0.0.1:8055. The demo binds to localhost by default.
+5. Run database/week5_demo.sql one statement at a time in DBeaver.
+   Keep auto-commit enabled. The SQL uses the week5 schema explicitly.
+   The first statement resets demo settings and adds a normal reading.
+   Switch to Auto in the app before statement 1.
+
+For an existing Week 4 database outside the demo, apply database/week5.sql
+once to the intended schema before running the regular API on port 8055.
+Do not run schema.sql or seed.sql against a populated database. They reset tables.
+
+### Behavior
+
+* The FastAPI lifespan task checks each greenhouse every two seconds.
+  Greenhouse row locks serialize automatic decisions with manual commands.
+  The greenhouse row is the source of truth for settings. The older
+  automation_rules rows are seed examples and do not drive the worker.
+* Irrigation stops at the threshold or timer. After expiry, the automatic
+  cycle waits for recovery before rearming. Leaving Auto keeps device states
+  under manual control and preserves the irrigation safety timer.
+* Temperature, soil, air humidity and light violations create in-app alerts.
+  Recovery closes alerts. The owner can tap through to device controls.
+* History uses stored readings relative to the newest timestamp. Settings
+  use Celsius, a local UTC+5 lighting schedule and a display unit per account.
+* The client checks for changes every three seconds. The HTTP timeout is
+  five seconds. The dashboard distinguishes cached data from live results.
+
+### Checks and packaging
+
+From backend, install httpx and run `python check_week5.py` against a development
+database. The test creates a unique schema and removes only that schema.
+From the repository root, run
+
+```powershell
+dotnet publish mobile/AgroGuard.Mobile.csproj -c Release -f net10.0-android -p:AndroidPackageFormats=apk -p:RunAOTCompilation=false -p:PublishTrimmed=false
 ```
 
-### 2. FastAPI Backend (`0.0.0.0:8000`)
-```bash
-cd backend
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-copy .env.example .env
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-### 3. .NET MAUI Mobile App (Android)
-- Android Emulator connects to `http://10.0.2.2:8000` by default.
-- For a physical Android phone via USB, run `adb reverse tcp:8000 tcp:8000` and select `http://127.0.0.1:8000` on the Login screen.
-```bash
-dotnet build mobile/AgroGuard.Mobile.csproj -f net10.0-android
-```
-
----
+Use the signed APK under mobile/bin/Release/net10.0-android/publish.
+This classroom build uses HTTP and local signing. Keep it on a trusted test setup.
 
 ## 🗓️ Progress
 
@@ -207,6 +232,8 @@ dotnet build mobile/AgroGuard.Mobile.csproj -f net10.0-android
 | Week 1 - Idea and Team | ✅ Done | `v0.1-week1` |
 | Week 2 - Design & Architecture | ✅ Done | `v0.2-week2` |
 | Week 3 - App Skeleton & Data | ✅ Ready for Review | `v0.3-week3` |
+| Week 4 - Login, Dashboard, Control | Implemented | M1–M3 |
+| Week 5 - Automation and recovery | Local build | M4–M8 |
 
 ---
 
