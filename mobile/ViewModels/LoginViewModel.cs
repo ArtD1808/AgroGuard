@@ -11,7 +11,7 @@ public sealed class LoginViewModel : BaseViewModel
     private string _username = "serik.abenov";
     private string _password = string.Empty;
     private string _apiBaseUrl;
-    private string _connectionHint = "Эмулятор Android: http://10.0.2.2:8000 · USB adb reverse: http://127.0.0.1:8000";
+    private string _connectionHint = "Эмулятор Android: http://10.0.2.2:8055 · USB adb reverse: http://127.0.0.1:8055";
 
     public LoginViewModel(ApiClient apiClient, AppState appState)
     {
@@ -22,12 +22,12 @@ public sealed class LoginViewModel : BaseViewModel
         LoginCommand = new AsyncRelayCommand(SignInAsync);
         UseEmulatorUrlCommand = new Command(() =>
         {
-            ApiBaseUrl = "http://10.0.2.2:8000";
+            ApiBaseUrl = "http://10.0.2.2:8055";
             _apiClient.SetBaseUrl(ApiBaseUrl);
         });
         UseUsbUrlCommand = new Command(() =>
         {
-            ApiBaseUrl = "http://127.0.0.1:8000";
+            ApiBaseUrl = "http://127.0.0.1:8055";
             _apiClient.SetBaseUrl(ApiBaseUrl);
         });
     }

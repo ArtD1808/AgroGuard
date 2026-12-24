@@ -755,3 +755,6 @@ public sealed class ApiResult<T>
         ErrorMessage = message
     };
 }
+
+public sealed record ClimateSettings(
+    double Low, double High, double Soil, int Minutes, int Start, int End, string Unit);

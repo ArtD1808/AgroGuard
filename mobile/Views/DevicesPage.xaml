@@ -33,7 +33,7 @@
                                 BorderColor="{Binding PillBorder}"
                                 BorderWidth="1.5"
                                 FontAttributes="Bold"
-                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DevicesViewModel}}, Path=SelectGreenhouseCommand}"
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DevicesViewModel}}, x:DataType={x:Type vm:DevicesViewModel}, Path=SelectGreenhouseCommand}"
                                 CommandParameter="{Binding .}" />
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
@@ -66,6 +66,12 @@
                     <VerticalStackLayout Spacing="4">
                         <Label Text="{Binding ModeBannerTitle}" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource AgroGreen}" />
                         <Label Text="{Binding ModeBannerDescription}" FontSize="12" TextColor="{StaticResource CharcoalText}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button Text="Авто" Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding ChangeModeCommand}" CommandParameter="auto"/>
+                            <Button Grid.Column="1" Text="Ручной" Style="{StaticResource OutlineButton}"
+                                    Command="{Binding ChangeModeCommand}" CommandParameter="manual"/>
+                        </Grid>
                     </VerticalStackLayout>
                 </Border>
 
@@ -135,7 +141,7 @@
                                         FontSize="14"
                                         IsEnabled="{Binding CanToggle}"
                                         VerticalOptions="Center"
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DevicesViewModel}}, Path=ToggleDeviceCommand}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DevicesViewModel}}, x:DataType={x:Type vm:DevicesViewModel}, Path=ToggleDeviceCommand}"
                                         CommandParameter="{Binding .}" />
                                 </Grid>
                             </Border>

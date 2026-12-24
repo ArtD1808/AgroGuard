@@ -65,7 +65,7 @@
                                 BorderColor="{Binding PillBorder}"
                                 BorderWidth="1.5"
                                 FontAttributes="Bold"
-                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, Path=SelectGreenhouseCommand}"
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, x:DataType={x:Type vm:DashboardViewModel}, Path=SelectGreenhouseCommand}"
                                 CommandParameter="{Binding .}" />
                         </DataTemplate>
                     </CollectionView.ItemTemplate>

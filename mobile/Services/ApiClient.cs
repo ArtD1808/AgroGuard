@@ -7,9 +7,9 @@ namespace AgroGuard.Mobile.Services;
 
 public sealed class ApiClient
 {
-    public const string DefaultEmulatorBaseUrl = "http://10.0.2.2:8000";
-    private const string BaseUrlPrefKey = "agroguard_api_base_url";
-    private const string JwtTokenStorageKey = "agroguard_jwt_token";
+    public const string DefaultEmulatorBaseUrl = "http://10.0.2.2:8055";
+    private const string BaseUrlPrefKey = "agroguard_week5_base_url";
+    private const string JwtTokenStorageKey = "agroguard_week5_token";
 
     private readonly HttpClient _httpClient;
     private readonly JsonSerializerOptions _jsonOptions;
@@ -26,7 +26,8 @@ public sealed class ApiClient
         };
         _jsonOptions = new JsonSerializerOptions
         {
-            PropertyNameCaseInsensitive = true
+            PropertyNameCaseInsensitive = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         };
     }
 
@@ -111,6 +112,15 @@ public sealed class ApiClient
 
     public Task<ApiResult<List<CropProfileDto>>> GetCropProfilesAsync(CancellationToken ct = default)
         => SendAsync<List<CropProfileDto>>(HttpMethod.Get, "/api/crop-profiles", requiresAuth: true, ct: ct);
+
+    public Task<ApiResult<ClimateSettings>> ReadSettingsAsync(int id) =>
+        SendAsync<ClimateSettings>(HttpMethod.Get, $"/api/greenhouses/{id}/settings");
+
+    public Task<ApiResult<ClimateSettings>> SaveSettingsAsync(int id, ClimateSettings settings) =>
+        SendAsync<ClimateSettings>(HttpMethod.Put, $"/api/greenhouses/{id}/settings", settings);
+
+    public Task<ApiResult<JsonElement>> SetModeAsync(int id, string mode) =>
+        SendAsync<JsonElement>(HttpMethod.Patch, $"/api/greenhouses/{id}/mode", new { mode });
 
     private async Task<ApiResult<T>> SendAsync<T>(
         HttpMethod method,

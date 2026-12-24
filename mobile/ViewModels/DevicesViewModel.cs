@@ -11,11 +11,12 @@ public sealed class DevicesViewModel : BaseViewModel
     private readonly AppState _appState;
     private readonly HashSet<string> _togglingTypes = [];
 
+    private bool _automatic;
     private bool _isRefreshing;
     private bool _hasGreenhouses = true;
     private string _greenhouseTitle = "Устройства";
-    private string _modeBannerTitle = "Режим: Автоматический (Auto)";
-    private string _modeBannerDescription = "Серверная автоматика M4 и превентивная защита Heat Guard активны даже если телефон офлайн.";
+    private string _modeBannerTitle = "Режим работы";
+    private string _modeBannerDescription = "Загрузка состояния теплицы…";
     private string _commandFeedbackText = string.Empty;
 
     public DevicesViewModel(ApiClient apiClient, AppState appState)
@@ -27,6 +28,18 @@ public sealed class DevicesViewModel : BaseViewModel
         Devices = [];
         RecentEvents = [];
 
+        ChangeModeCommand = new AsyncRelayCommand(async param =>
+        {
+            if (param is not string mode || _appState.SelectedGreenhouseId == 0) return;
+            var result = await _apiClient.SetModeAsync(_appState.SelectedGreenhouseId, mode);
+            if (!result.IsSuccess)
+            {
+                ErrorMessage = result.ErrorMessage;
+                return;
+            }
+            CommandFeedbackText = string.Empty;
+            await FetchDevicesAndEventsAsync();
+        });
         RefreshCommand = new AsyncRelayCommand(ManualRefreshAsync);
         SelectGreenhouseCommand = new AsyncRelayCommand(async param =>
         {
@@ -98,6 +111,7 @@ public sealed class DevicesViewModel : BaseViewModel
 
     public bool HasCommandFeedback => !string.IsNullOrWhiteSpace(CommandFeedbackText);
 
+    public ICommand ChangeModeCommand { get; }
     public ICommand RefreshCommand { get; }
     public ICommand SelectGreenhouseCommand { get; }
     public ICommand ToggleDeviceCommand { get; }
@@ -183,6 +197,12 @@ public sealed class DevicesViewModel : BaseViewModel
             return;
         }
 
+        if (_automatic)
+        {
+            CommandFeedbackText = "Для управления переключитесь в ручной режим";
+            return;
+        }
+
         if (!_togglingTypes.Add(device.DeviceType))
         {
             return;
@@ -234,9 +254,22 @@ public sealed class DevicesViewModel : BaseViewModel
         }
     }
 
+    public async Task PollAsync()
+    {
+        if (!IsBusy && _togglingTypes.Count == 0)
+        {
+            if (IsOffline || !HasGreenhouses || _appState.SelectedGreenhouseId == 0)
+                await LoadAsync();
+            else
+                await FetchDevicesAndEventsAsync();
+        }
+    }
+
     private async Task FetchDevicesAndEventsAsync()
     {
-        var res = await _apiClient.GetDevicesAsync(_appState.SelectedGreenhouseId);
+        int selected = _appState.SelectedGreenhouseId;
+        var res = await _apiClient.GetDevicesAsync(selected);
+        if (selected != _appState.SelectedGreenhouseId) return;
         if (res.IsUnauthorized)
         {
             await HandleUnauthorizedAsync();
@@ -252,12 +285,14 @@ public sealed class DevicesViewModel : BaseViewModel
 
         IsOffline = false;
         var payload = res.Data;
+        ErrorMessage = string.Empty;
         GreenhouseTitle = $"Устройства · {payload.GreenhouseName}";
 
-        if (payload.Mode == "auto")
+        _automatic = payload.Mode == "auto";
+        if (_automatic)
         {
             ModeBannerTitle = "Режим: Автоматический (Auto)";
-            ModeBannerDescription = "Автоматика M4 активна: капельный полив по влажности почвы и вентиляция по прогнозу Heat Guard.";
+            ModeBannerDescription = "Полив зависит от влажности почвы, вентиляция и обогрев от климата. Лампы работают по расписанию. Для кнопок выберите ручной режим.";
         }
         else
         {
