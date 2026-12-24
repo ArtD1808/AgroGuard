@@ -53,6 +53,11 @@ class Greenhouse(Base):
     min_light_lux: Mapped[int] = mapped_column(Integer, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
+    light_start: Mapped[int] = mapped_column(SmallInteger, default=6)
+    light_end: Mapped[int] = mapped_column(SmallInteger, default=20)
+    water_minutes: Mapped[int] = mapped_column(SmallInteger, default=10)
+    water_locked: Mapped[bool] = mapped_column(Boolean, default=False)
+
     crop_profile: Mapped[CropProfile | None] = relationship("CropProfile", lazy="joined")
 
 
